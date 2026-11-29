@@ -194,6 +194,7 @@ VIEWS.watch = {
     });
     on("theme", () => { W.ready = false; W.map.setStyle(mapStyle(), { diff: false }); W.map.once("styledata", addWatchLayers); });
     api("/api/autopilot").then(setWatchStatus).catch(() => {});
+    restoreCards();
   },
   show() { setTimeout(() => W.map?.resize(), 0); refreshIncidents(); },
 };
@@ -217,4 +218,27 @@ function sarHtml(sar) {
     <h4>Reporting</h4><p>${esc(sar.sitrep)}</p>
     <h4>End of operation</h4><p>${esc(sar.termination)}</p>
   </div>`;
+}
+
+/* Rebuild the board after a reload: one card per open incident, newest on top. */
+async function restoreCards() {
+  try {
+    const list = (await api("/api/incidents")).sort((a, b) => a.updated - b.updated);
+    for (const i of list) {
+      if (W.byIncident[i.id]) continue;
+      const d = await api(`/api/incidents/${i.id}`);
+      const c = card("inc:" + i.id);
+      clearInterval(c.timer);
+      c.incident = i.id; c.report = d.report; c.plan = d.plan || null; c.zone = d.zone;
+      c.status = d.status === "open" ? "analysed" : d.status;
+      c.lines = (d.transcript || "").split(/\r?\n/).filter((l) => /^(CALLER|MRCC):/.test(l)).slice(-2)
+        .map((l) => ({ speaker: l.split(":")[0], text: l.slice(l.indexOf(":") + 1).trim() }));
+      c.el.querySelector(".wclock").textContent = "";
+      W.byIncident[i.id] = c;
+      renderCard(c);
+    }
+    const st = await api("/api/autopilot");
+    W.dispatches = st.dispatches || [];
+    W.map?.getSource("w-units")?.setData(unitGeo());
+  } catch { /* offline */ }
 }

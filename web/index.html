@@ -99,8 +99,8 @@
       <div class="live-controls card">
         <div class="seg" id="live-source"><button data-v="replay" class="on">Recorded call</button><button data-v="mic">Microphone</button></div>
         <select id="live-call"></select>
-        <div class="seg" id="live-mode"><button data-v="text" class="on">Transcript</button><button data-v="audio">Audio + ASR</button></div>
-        <label class="mini">Speed <select id="live-speed"><option>1</option><option selected>2</option><option>4</option></select>×</label>
+        <div class="seg" id="live-mode"><button data-v="audio" class="on">Audio + ASR</button><button data-v="text">Transcript</button></div>
+        <label class="mini">Speed <select id="live-speed"><option selected>1</option><option>2</option><option>4</option></select>×</label>
         <details class="faults"><summary>Network faults</summary>
           <label class="mini">Packet loss <input id="f-loss" type="range" min="0" max="0.3" step="0.05" value="0"><b id="f-loss-v">0%</b></label>
           <label class="mini">Jitter <input id="f-jit" type="range" min="0" max="200" step="20" value="0"><b id="f-jit-v">0 ms</b></label>

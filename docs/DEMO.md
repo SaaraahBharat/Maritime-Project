@@ -35,6 +35,10 @@ through the VHF channel simulator):
    - severity (red critical, orange high, blue moderate, cyan low),
    - the plan: which units to send and how soon they arrive, nearby ships to alert,
      the search area, and what to tell the caller.
+   - **Full SAR plan** (expand it): emergency phase, SAR mission coordinator, on-scene
+     coordinator, datum and search radius, each unit's task with search pattern and track
+     spacing, radio channels, who to notify, medical and landing arrangements, SITREP
+     schedule and when the operation ends.
 4. You decide: **Send** (units move on the map until they are on scene), **Hold**, or **Resolved**.
    Sending also acknowledges the incident's alarm.
 

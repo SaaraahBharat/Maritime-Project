@@ -1,7 +1,7 @@
 /* Live call: streaming transcript, fields filling in as they are spoken, latency metrics. */
 "use strict";
 
-const L = { ws: null, src: "replay", mode: "text", t: 0, clock: null, mic: null, lastFields: {} };
+const L = { ws: null, src: "replay", mode: "audio", t: 0, clock: null, mic: null, lastFields: {} };
 
 function liveFields(rep) {
   const f = rep.fields || {};
@@ -112,7 +112,7 @@ async function startLive() {
 
 VIEWS.live = {
   async init() {
-    const calls = await api("/api/calls?limit=80");
+    const calls = await api("/api/calls?audio_only=true&limit=80");
     $("#live-call").innerHTML = calls.map((c) => `<option value="${c.id}">${c.language.toUpperCase()} · ${esc(c.vessel)} · ${c.call_type}${c.has_audio ? " · audio" : ""}</option>`).join("");
     const seg = (id, key) => ($(id).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $$(id + " button").forEach((x) => x.classList.toggle("on", x === b)); L[key] = b.dataset.v;
       $("#live-call").disabled = L.src === "mic"; });
