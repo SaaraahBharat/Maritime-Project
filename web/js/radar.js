@@ -70,17 +70,8 @@ function addLayers() {
   m.addLayer({ id: "inc", type: "circle", source: "incidents",
     paint: { "circle-radius": 6.5, "circle-color": ["get", "color"], "circle-stroke-color": dark ? "#0d1218" : "#fff", "circle-stroke-width": 2 } });
   m.addLayer({ id: "inc-label", type: "symbol", source: "incidents",
-    layout: { "text-field": ["get", "vessel"], "text-size": 11.5, "text-offset": [0, 1.5], "text-font": ["Open Sans Semibold"] },
+    layout: { "text-field": ["get", "vessel"], "text-size": 11.5, "text-offset": [0, 1.5], "text-font": ["Open Sans Regular"] },
     paint: { "text-color": ["get", "color"], "text-halo-color": dark ? "#0d1218" : "#fff", "text-halo-width": 1.2 } });
-}
-
-function animatePulse() {
-  if (R.map?.getLayer("inc-pulse")) {
-    R.pulse = (R.pulse + 0.025) % 1;
-    R.map.setPaintProperty("inc-pulse", "circle-radius", 8 + R.pulse * 22);
-    R.map.setPaintProperty("inc-pulse", "circle-opacity", 0.3 * (1 - R.pulse));
-  }
-  requestAnimationFrame(animatePulse);
 }
 
 async function loadTraffic() {
@@ -152,7 +143,7 @@ VIEWS.radar = {
     R.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     R.map.addControl(new maplibregl.ScaleControl({ unit: "nautical" }), "bottom-right");
     api("/api/zones").then((z) => { R.zones = z; R.map.getSource("zones")?.setData(z); });
-    R.map.on("load", () => { addLayers(); loadTraffic(); animatePulse(); });
+    R.map.on("load", () => { addLayers(); loadTraffic(); });
     const pointer = (l) => { R.map.on("mouseenter", l, () => (R.map.getCanvas().style.cursor = "pointer")); R.map.on("mouseleave", l, () => (R.map.getCanvas().style.cursor = "")); };
     ["v-ship", "v-dark", "inc"].forEach(pointer);
     R.map.on("click", "v-ship", (e) => openVessel(e.features[0].properties.mmsi));
