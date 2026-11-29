@@ -133,6 +133,14 @@ def require(permission: str):
     return dep
 
 
+def require_any(*permissions: str):
+    def dep(user: dict = Depends(current_user)) -> dict:
+        if not any(can(user, p) for p in permissions):
+            raise HTTPException(403, f"your role ({user['role']}) cannot do this")
+        return user
+    return dep
+
+
 def can_view(user: dict, region: str, incident_id: str | None = None) -> bool:
     if can(user, "view_all") or user["region"] == region:
         return True

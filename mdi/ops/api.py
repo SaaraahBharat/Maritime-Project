@@ -13,6 +13,7 @@ from mdi.ops import alerts, auth, incidents, live, store, zones
 from mdi.ops.ais import fleet
 
 router = APIRouter()
+EDITOR = auth.require_any("edit_own_region", "edit_any_region")
 
 
 class LoginIn(BaseModel):
@@ -115,7 +116,7 @@ def _get_visible(iid: str, user: dict) -> dict:
 
 
 @router.post("/api/incidents")
-def create_incident(body: IncidentIn, user: dict = Depends(auth.require("edit_own_region"))) -> dict:
+def create_incident(body: IncidentIn, user: dict = Depends(EDITOR)) -> dict:
     return incidents.upsert(body.report, body.transcript, user["username"], body.incident_id, body.source)
 
 
@@ -153,6 +154,65 @@ def break_glass(iid: str, body: ReasonIn, user: dict = Depends(auth.require("edi
     if incidents.get(iid) is None:
         raise HTTPException(404, "unknown incident")
     return incidents.break_glass(iid, user, body.reason.strip())
+
+
+class AutopilotIn(BaseModel):
+    interval_s: float = 20.0
+    call_ids: list[str] | None = None
+
+
+class DecisionIn(BaseModel):
+    action: str  # send | hold | resolve
+
+
+@router.get("/api/autopilot")
+def autopilot_status(user: dict = Depends(auth.current_user)) -> dict:
+    from mdi.ops.autopilot import pilot
+
+    return pilot.status()
+
+
+@router.post("/api/autopilot/start")
+async def autopilot_start(body: AutopilotIn, user: dict = Depends(EDITOR)) -> dict:
+    from mdi.ops.autopilot import pilot
+
+    return pilot.start(body.interval_s, body.call_ids, user)
+
+
+@router.post("/api/autopilot/stop")
+def autopilot_stop(user: dict = Depends(auth.current_user)) -> dict:
+    from mdi.ops.autopilot import pilot
+
+    return pilot.stop()
+
+
+@router.post("/api/incidents/{iid}/decision")
+def decide(iid: str, body: DecisionIn, user: dict = Depends(EDITOR)) -> dict:
+    from mdi.ops.autopilot import pilot
+
+    if body.action not in ("send", "hold", "resolve"):
+        raise HTTPException(422, "action must be send, hold or resolve")
+    try:
+        return pilot.decide(iid, body.action, user["username"])
+    except KeyError:
+        raise HTTPException(404, "unknown incident")
+
+
+@router.post("/api/demo/reset")
+def demo_reset(user: dict = Depends(EDITOR)) -> dict:
+    """Clear incidents, alerts and dispatches (accounts and the audit log are kept)."""
+    from mdi.ops.autopilot import pilot
+
+    pilot.stop(cancel=True)
+    pilot.dispatches.clear()
+    pilot.handled = 0
+    pilot.queue = []
+    store.execute("DELETE FROM incidents")
+    store.execute("DELETE FROM alerts")
+    store.execute("DELETE FROM grants")
+    store.audit(user["username"], "demo_reset")
+    alerts.hub.send_soon({"type": "reset", "regions": None})
+    return {"ok": True}
 
 
 @router.get("/api/handover")

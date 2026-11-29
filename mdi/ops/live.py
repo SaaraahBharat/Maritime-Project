@@ -101,7 +101,7 @@ class LiveCall:
             self.metrics.first_text = self.metrics.now()
         self.lines.append(f"{speaker}: {text.strip()}")
         await self.send({"type": "final", "speaker": speaker, "text": text.strip(), "t": self.metrics.now()})
-        if extract and speaker == "CALLER":
+        if extract:  # the MRCC reply can carry the vessel name ("Blue Heron, MRCC Mumbai")
             await self.extract()
 
     async def extract(self) -> None:
@@ -233,9 +233,18 @@ async def _file_frames(path: str, call: LiveCall, speed: float, loss: float, jit
 
 
 async def replay_audio(call: LiveCall, turns: list[dict], root, speed: float = 1.0, loss: float = 0.0,
-                       jitter_ms: float = 0.0, delay_ms: float = 0.0, seed: int = 0) -> dict:
+                       jitter_ms: float = 0.0, delay_ms: float = 0.0, seed: int = 0,
+                       asr_speakers: set[str] | None = None) -> dict:
+    """asr_speakers: only these turns go through ASR. The MRCC side is the operator's own
+    speech, so in the control-room view it is shown as said (after its real duration)."""
     rng = random.Random(seed)
     for t in turns:
+        if asr_speakers is not None and t["speaker"] not in asr_speakers:
+            import soundfile as sf
+
+            await asyncio.sleep(sf.info(str(root / t["wav"])).duration / speed)
+            await call.final(t["speaker"], t["text"])
+            continue
         rec = StreamingRecognizer(t.get("lang", call.language))
         await stream_frames(call, _file_frames(str(root / t["wav"]), call, speed, loss, jitter_ms, delay_ms, rng),
                             t["speaker"], rec)

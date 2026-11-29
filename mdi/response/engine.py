@@ -13,8 +13,10 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import math
+import time
 import urllib.request
 from dataclasses import dataclass
 
@@ -96,8 +98,17 @@ def assign(assets: list[Asset], incidents: list[dict]) -> list[dict]:
 
 # --- weather + drift -------------------------------------------------------
 
-def fetch_conditions(lat: float, lon: float, timeout: float = 4.0) -> dict:
-    """Current wind (and ocean current if available). Falls back to sampled values offline."""
+_OFFLINE_UNTIL = 0.0
+
+
+def fetch_conditions(lat: float, lon: float, timeout: float = 2.0) -> dict:
+    """Current wind (and ocean current if available). Falls back to typical values offline.
+
+    MDI_OFFLINE=1 skips the network entirely (no timeouts on a disconnected laptop)."""
+    global _OFFLINE_UNTIL
+    if os.environ.get("MDI_OFFLINE") == "1" or time.time() < _OFFLINE_UNTIL:
+        return {"wind_kn": 15.0, "wind_from_deg": 240.0, "current_kn": 0.6, "current_to_deg": 60.0,
+                "wave_m": 1.5, "source": "typical monsoon values (offline mode)"}
     try:
         url = (f"https://api.open-meteo.com/v1/forecast?latitude={lat:.3f}&longitude={lon:.3f}"
                "&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn")
@@ -115,6 +126,7 @@ def fetch_conditions(lat: float, lon: float, timeout: float = 4.0) -> dict:
             cond.update(current_kn=0.5, current_to_deg=cond["wind_from_deg"] + 180)
         return cond
     except Exception:
+        _OFFLINE_UNTIL = time.time() + 600  # no network: stop trying for 10 minutes
         return {"wind_kn": 15.0, "wind_from_deg": 240.0, "current_kn": 0.6, "current_to_deg": 60.0,
                 "wave_m": 1.5, "source": "fallback (offline)"}
 

@@ -212,7 +212,7 @@
     {
       "corruption_rate": 0.2,
       "measured_wer": 0.2395774534311749,
-      "vessel_exact": 0.5170068027210885,
+      "vessel_exact": 0.5272108843537415,
       "pob_exact": 0.7398648648648649,
       "position_recovered": 0.21548821548821548,
       "position_correct": 0.16498316498316498,
@@ -221,7 +221,7 @@
     {
       "corruption_rate": 0.3,
       "measured_wer": 0.35142327231674864,
-      "vessel_exact": 0.3673469387755102,
+      "vessel_exact": 0.3877551020408163,
       "pob_exact": 0.6317567567567568,
       "position_recovered": 0.1414141414141414,
       "position_correct": 0.09764309764309764,

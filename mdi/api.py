@@ -27,7 +27,7 @@ from mdi.response import engine
 from mdi.schema import Language
 
 ROOT = Path(__file__).resolve().parents[1]
-AUDIO_DIRS = [ROOT / "data/audio/test", ROOT / "data/audio_indic/test"]
+AUDIO_DIRS = [ROOT / "data/audio/test", ROOT / "data/audio_indic/test", ROOT / "data/audio_demo"]
 
 app = FastAPI(title="Maritime Distress Intelligence API", version="0.2.0")
 
@@ -51,9 +51,11 @@ def pipe() -> Pipeline:
 @lru_cache(maxsize=1)
 def calls() -> dict[str, dict]:
     rows = {}
-    for line in open(ROOT / "data/synthetic/test.jsonl", encoding="utf-8"):
-        d = json.loads(line)
-        rows[d["id"]] = d
+    demo = ROOT / "data/audio_demo/calls.jsonl"  # scripted live-demo calls first
+    for path in ([demo] if demo.exists() else []) + [ROOT / "data/synthetic/test.jsonl"]:
+        for line in open(path, encoding="utf-8"):
+            d = json.loads(line)
+            rows[d["id"]] = d
     return rows
 
 

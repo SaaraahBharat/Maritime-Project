@@ -98,7 +98,11 @@ _NAME = r"([A-Z][a-z]+(?: [A-Z][a-z]+)?)"
 _VESSEL_CUES = re.compile(
     r"\b(?:this is|from|with|vessel|boat|ship|trawler|yacht|tug|ferry|tanker|MV|M/V|FV)\s+" + _NAME)
 _NOT_NAMES = {"mrcc", "mrsc", "mayday", "relay", "coast", "guard", "position", "over", "fishing", "cargo",
-              "received", "we", "the", "all", "persons", "crew", "channel", "india", "indian"}
+              "received", "we", "the", "all", "persons", "crew", "channel", "india", "indian",
+              "trawler", "yacht", "boat", "ship", "vessel", "tug", "ferry", "tanker", "motor", "sailing",
+              "life", "your", "this", "our", "station"}
+# The MRCC addresses the vessel by name at the start of its reply: "Blue Heron, MRCC Mumbai."
+_ADDRESSED = re.compile(r"^MRCC: " + _NAME + r",", re.M)
 
 
 def augment_vessels(transcript: str, ents: list[dict]) -> list[dict]:
@@ -117,6 +121,12 @@ def augment_vessels(transcript: str, ents: list[dict]) -> list[dict]:
         if not transcript[:s].rsplit("\n", 1)[-1].startswith("CALLER"):
             continue
         ents.append({"label": "VESSEL", "start": s, "end": e, "text": name, "confidence": 0.45})
+        taken.append((s, e))
+    for m in _ADDRESSED.finditer(transcript):
+        s, e = m.span(1)
+        if m.group(1).split()[0].lower() in _NOT_NAMES or any(a < e and s < b for a, b in taken):
+            continue
+        ents.append({"label": "VESSEL", "start": s, "end": e, "text": m.group(1), "confidence": 0.5, "addressed": True})
         taken.append((s, e))
     return sorted(ents, key=lambda x: x["start"])
 
@@ -143,7 +153,7 @@ HAZARD_GROUPS = {
     "flooding": re.compile(r"\b(?:flooding|flooded|taking (?:on )?water|water ingress|hull breach)\b", re.I),
     "collision": re.compile(r"\b(?:collision|collided)\b", re.I),
     "person overboard": re.compile(r"\b(?:man overboard|fell overboard|(?:person|man|crew member) in (?:the )?water)\b", re.I),
-    "injuries": re.compile(r"\b(?:injured|injuries|bleeding|unconscious|burns)\b", re.I),
+    "injuries": re.compile(r"\b(?:injured|injuries|bleeding|unconscious|burns|burned|burnt)\b", re.I),
 }
 SEVERITY_NAMES = {1: "LOW", 2: "MODERATE", 3: "HIGH", 4: "CRITICAL"}
 

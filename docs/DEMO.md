@@ -1,0 +1,64 @@
+# Running the live demo
+
+Everything runs offline on one laptop: map, fonts and models are local, and the
+weather lookup falls back to typical values when there is no network.
+
+## Start
+
+```powershell
+.venv\Scripts\uvicorn mdi.api:app --port 8000
+```
+
+Open http://localhost:8000 and sign in with a demo account from `data/seed_users.json`
+(`op.mumbai` is a watch officer; `admin.hq` sees every region).
+
+For a fully offline run (skips the weather lookup entirely):
+
+```powershell
+$env:MDI_OFFLINE = "1"; .venv\Scripts\uvicorn mdi.api:app --port 8000
+```
+
+The six demo calls live in `data/audio_demo/`. To rebuild them (Windows offline voices
+through the VHF channel simulator):
+
+```powershell
+.venv\Scripts\python scripts\make_demo_calls.py
+```
+
+## The Watch screen
+
+1. Press **reset** (top right of the call list) for a clean board.
+2. Press **Start live watch**. Calls arrive on their own, one after another, and you hear each one.
+3. For each call the card fills in by itself:
+   - what the caller says (live speech recognition),
+   - what happened: vessel, emergency, people on board, position and zone,
+   - severity (red critical, orange high, blue moderate, cyan low),
+   - the plan: which units to send and how soon they arrive, nearby ships to alert,
+     the search area, and what to tell the caller.
+4. You decide: **Send** (units move on the map until they are on scene), **Hold**, or **Resolved**.
+   Sending also acknowledges the incident's alarm.
+
+Unit travel is sped up 60× so a 30-minute transit takes 30 seconds.
+
+## The six calls
+
+| Call | What happens | Plan you should see |
+|---|---|---|
+| Sagar Rani | Fishing boat capsizing, 12 people, off Chennai | Rescue boat, helicopter, patrol ship; alert nearby ships |
+| Ocean Pearl | Engine-room fire, 22 people, two with burns, off Mumbai | Fire-fighting ship and rescue boat; CRITICAL (fire with injuries) |
+| Matsya Devi | Engine failure, drifting, 6 people, off Kochi | One tow boat; LOW |
+| Blue Heron | Man overboard from a yacht, off Goa | Helicopter and rescue boat |
+| Jal Lakshmi | Medical emergency, chest pain, off Visakhapatnam | Medical evacuation |
+| Coral Star | Collision, the fishing boat sinking, 7 crew in the water | Patrol ship, rescue boats, helicopter; CRITICAL |
+
+Things to point out:
+- Severity never drops below what the distress words demand (the safety layer).
+- Every number on the card is quoted from the call; open **details** to see the evidence.
+- A call located in another MRCC's region raises a handover alert to that MRCC.
+- Everything you click is in the audit log.
+
+## If something goes wrong
+
+- **No sound:** click anywhere on the page once (browsers block audio until you interact), or check the speaker icon in the top bar.
+- **Alarm chime keeps playing:** acknowledge the red banner, or mute with the speaker icon.
+- **Slow transcription:** close other heavy programs; speech recognition runs on the CPU.

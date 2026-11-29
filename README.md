@@ -26,12 +26,15 @@ demo account from `data/seed_users.json`; accounts are scoped to a search-and-re
 
 | View | What it does |
 |---|---|
+| Watch (home) | Control-room autopilot: calls arrive and are heard, transcribed, understood and planned automatically (units, nearby ships, search area, advice to the caller). The controller only presses Send, Hold or Resolved; sent units move on the map until on scene. See [docs/DEMO.md](docs/DEMO.md) |
 | Radar | Live traffic picture: ~150 AIS vessels (simulated feed, real-feed hook in `mdi/ops/ais.py`), zone boundaries, the India-Sri Lanka boundary line, incidents. Click a vessel for MMSI, speed, course, destination, 6 h track; AIS-dark contacts are flagged |
 | Incidents | Case file: key facts with quoted evidence and confidence, operator corrections (audited), safety notes, every vessel involved, calibrated severity with a 90% conformal set, drift search area, ships of opportunity, rescue assets, alert history |
 | Live call | Streams a call in real time (transcript replay, audio through streaming ASR, or the microphone). Fields fill in as they are spoken; time to position and time to alert are measured. Network faults (packet loss, jitter, satellite delay) can be injected |
 | Calls | Recorded and uploaded calls: ASR, translation, extraction, open as incident |
 | Models | Every evaluation result from `reports/*.json` |
 | Audit | Hash-chained log of every sign-in, edit, alert, acknowledgement and status change; tampering is detected |
+
+Advanced views (Live call, Calls, Audit) sit behind **More**. The console works offline: the map library, coastline and fonts are local.
 
 **Alerts.** Rules map each incident to INFO / WARNING / URGENT / DISTRESS (`mdi/ops/alerts.py`).
 DISTRESS shows a banner with a chime; an unacknowledged URGENT or DISTRESS alert

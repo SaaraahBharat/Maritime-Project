@@ -140,6 +140,9 @@ class Pipeline:
                     rep.safety_notes.append("MAYDAY RELAY: vessel in distress is not the calling station")
             if caller_spans:
                 name, conf = caller_spans[0]["name"], caller_spans[0]["confidence"]
+            elif any(e.get("addressed") for e in by["VESSEL"]):  # the MRCC named the vessel it answered
+                first = next(e for e in by["VESSEL"] if e.get("addressed"))
+                name, conf = first["name"], first["confidence"]
             else:
                 name, _ = Counter(e["name"] for e in by["VESSEL"]).most_common(1)[0]
                 conf = max(e["confidence"] for e in by["VESSEL"] if e["name"] == name)

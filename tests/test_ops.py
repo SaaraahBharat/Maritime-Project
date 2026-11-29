@@ -140,3 +140,37 @@ def test_handover_summary(ops):
     incidents.upsert(_report("Sea Hawk", 18.9, 72.5, "CRITICAL"), "CALLER: x", "op")
     s = incidents.handover_summary({"username": "op", "role": "operator", "region": "west"})
     assert s["counts"]["open"] == 1 and s["counts"]["critical"] == 1
+
+
+def test_planner_sizes_rescue_and_respects_busy_assets():
+    from mdi.ops import planner
+    from mdi.response import engine
+
+    assets = engine.coast_guard_assets()
+    rep = _report("Sagar Rani", 13.25, 80.5, "CRITICAL", pob=12)
+    rep["fields"]["incident_types"] = {"value": ["capsizing"], "confidence": 1.0}
+    p = planner.plan(rep, 13.25, 80.5, assets, busy=set())
+    roles = {u["role"] for u in p["units"]}
+    assert {"helicopter rescue", "fast rescue boat", "patrol ship"} <= roles and p["kind"] == "rescue"
+    first = p["units"][0]["asset"]
+    p2 = planner.plan(rep, 13.25, 80.5, assets, busy={first})
+    assert first not in {u["asset"] for u in p2["units"]}
+
+
+def test_planner_needs_position_and_handles_cancellation():
+    from mdi.ops import planner
+
+    rep = _report("X", 0, 0)
+    assert planner.plan(rep, None, None, [], set())["kind"] == "need_position"
+    rep["call_status"] = "cancellation_requested"
+    assert planner.plan(rep, 13, 80, [], set())["kind"] == "cancelled"
+
+
+def test_planner_grounds_helicopters_in_high_wind():
+    from mdi.ops import planner
+    from mdi.response import engine
+
+    rep = _report("Blue Heron", 15.33, 73.42, "HIGH", pob=4)
+    rep["fields"]["incident_types"] = {"value": ["man_overboard"], "confidence": 1.0}
+    p = planner.plan(rep, 15.33, 73.42, engine.coast_guard_assets(), set(), {"wind_kn": 55})
+    assert all(u["kind"] != "helicopter" for u in p["units"]) and p["notes"]

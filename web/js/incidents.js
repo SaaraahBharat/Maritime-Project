@@ -106,6 +106,7 @@ async function openIncident(id) {
         <details class="card secondary" open><summary>Transcript</summary><div class="transcript">${highlight(d.transcript, rep.entities || [])}</div></details>
       </div>
       <div>
+${d.plan?.sar ? `<div class="card"><div class="card-head"><h3>SAR action plan</h3><span class="muted" style="font-size:12px">${esc(d.plan.summary || "")}</span></div>${sarHtml(d.plan.sar)}</div>` : ""}
         <div class="card"><div class="card-head"><h3>Severity</h3></div>${severityHtml(rep)}</div>
         ${d.lat != null ? `<div class="card"><div class="card-head"><h3>Search area</h3><span id="drift-meta" class="muted mono" style="font-size:11.5px"></span></div>
           <div class="slider-row">Time since distress <input type="range" id="drift-h" min="1" max="24" value="${I.hours}"><b id="drift-hv" class="mono">${I.hours} h</b></div>
@@ -127,7 +128,7 @@ async function drawSearchArea(d) {
   $("#drift-meta").textContent = `drift ${r.drift_nm} nm · r90 ${r.area.r90_nm.toFixed(1)} nm${r.ml_shift_nm ? ` · ML shift ${r.ml_shift_nm} nm` : ""}`;
   const dark = document.documentElement.dataset.theme === "dark";
   if (I.mini) I.mini.remove();
-  I.mini = new maplibregl.Map({ container: "mini-map", style: MAP_STYLE[dark ? "dark" : "light"], center: [r.area.lon, r.area.lat], zoom: 7.5, attributionControl: false });
+  I.mini = new maplibregl.Map({ container: "mini-map", style: mapStyle(), center: [r.area.lon, r.area.lat], zoom: 7.5, attributionControl: false });
   const circle = (lat, lon, rnm) => ({ type: "Feature", geometry: { type: "Polygon", coordinates: [[...Array(65)].map((_, i) => {
     const a = (i / 64) * 2 * Math.PI; return [lon + (rnm / 60) * Math.sin(a) / Math.cos(lat * Math.PI / 180), lat + (rnm / 60) * Math.cos(a)]; })] } });
   I.mini.on("load", () => {

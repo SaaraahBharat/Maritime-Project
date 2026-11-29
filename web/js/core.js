@@ -90,15 +90,15 @@ function startApp() {
   connectEvents();
   refreshAlerts();
   const v = new URLSearchParams(location.hash.slice(1)).get("view");
-  show(v || "radar");
+  show(v || "watch");
 }
 
 /* --- navigation --- */
-const VIEW_TITLE = { radar: "Radar", incidents: "Incidents", live: "Live call", calls: "Call library", performance: "Model performance", audit: "Audit log" };
+const VIEW_TITLE = { watch: "Live watch", radar: "Radar", incidents: "Incidents", live: "Live call", calls: "Call library", performance: "Model performance", audit: "Audit log" };
 const VIEWS = {}; // name -> { init(), show() } registered by the view modules
 
 function show(name, params = {}) {
-  if (!VIEW_TITLE[name]) name = "radar";
+  if (!VIEW_TITLE[name]) name = "watch";
   S.view = name;
   $$(".view").forEach((v) => (v.hidden = v.id !== "view-" + name));
   $$(".rail-btn[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === name));
@@ -226,7 +226,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setTheme(load("tw.theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
   $("#login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const btn = e.submitter; btn.disabled = true;
+    const btn = e.submitter || $("#login-form button"); btn.disabled = true;
     try { await signIn($("#login-user").value.trim(), $("#login-pass").value); $("#login-pass").value = ""; }
     catch (x) { $("#login-error").textContent = x.message; $("#login-error").hidden = false; }
     btn.disabled = false;
@@ -238,6 +238,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#mute-btn").onclick = () => { S.muted = !S.muted; $("#mute-btn").classList.toggle("muted-on", S.muted); $("#mute-btn").title = S.muted ? "Alarm sound off" : "Alarm sound on"; };
   $$(".rail-btn[data-view]").forEach((b) => (b.onclick = () => show(b.dataset.view)));
   $("#handover-btn").onclick = openHandover;
+  $("#more-btn").onclick = () => document.body.classList.toggle("show-more");
   $("#handover-x").onclick = () => ($("#handover-panel").hidden = true);
   $("#handover-print").onclick = () => window.print();
   tick(); setInterval(tick, 10000);

@@ -11,7 +11,7 @@ from mdi.ops import alerts, store, zones
 from mdi.data.spoken import haversine_nm
 from mdi.ops.ais import fleet
 
-STATUSES = ["open", "assigned", "on_scene", "cancellation_requested", "closed"]
+STATUSES = ["open", "hold", "assigned", "on_scene", "cancellation_requested", "closed"]
 MERGE_RADIUS_NM = 5.0
 MERGE_WINDOW_S = 2 * 3600  # a vessel calling again within 2 h is the same incident
 MERGE_POSITION_ONLY_S = 30 * 60  # an unnamed call at the same spot within 30 min is too
@@ -96,7 +96,10 @@ def upsert(report: dict, transcript: str, user: str, incident_id: str | None = N
             "calls": prev_calls + 1 if merged_from_repeat or not existing else prev_calls}
     if existing:
         prev = _row_to_incident(existing[0])
-        if prev["status"] in ("assigned", "on_scene", "closed") and status == "open":
+        for keep in ("plan",):  # computed by the planner, not by extraction: survive re-extraction
+            if prev.get(keep) is not None:
+                data[keep] = prev[keep]
+        if prev["status"] in ("hold", "assigned", "on_scene", "closed") and status == "open":
             status = prev["status"]  # do not reopen an assigned case on a re-extraction
         store.execute("UPDATE incidents SET updated=?, region=?, zone=?, status=?, severity=?, vessel=?, lat=?, lon=?, data=? "
                       "WHERE id=?", (now, region, loc.get("zone"), status, sev_level, vessel, lat, lon, json.dumps(data), iid))

@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tidewatch · Maritime Distress Intelligence</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231F3A5F'/%3E%3Cpath d='M6 19c3-3 6 3 10 0s7 3 10 0' stroke='%23F6F3EC' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -31,12 +29,14 @@
 <div id="app" class="shell" hidden>
   <nav class="rail" aria-label="Main">
     <div class="rail-mark" title="Tidewatch"><span class="mark"></span></div>
+    <button class="rail-btn" data-view="watch" title="Live watch"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Watch</span></button>
     <button class="rail-btn" data-view="radar" title="Radar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></svg><span>Radar</span></button>
     <button class="rail-btn" data-view="incidents" title="Incidents"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><span>Incidents</span></button>
-    <button class="rail-btn" data-view="live" title="Live call"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Live</span></button>
-    <button class="rail-btn" data-view="calls" title="Call library"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Calls</span></button>
+    <button class="rail-btn more" data-view="live" title="Live call (advanced)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Live</span></button>
+    <button class="rail-btn more" data-view="calls" title="Call library (advanced)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Calls</span></button>
     <button class="rail-btn" data-view="performance" title="Model performance"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Models</span></button>
-    <button class="rail-btn" data-view="audit" title="Audit log"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg><span>Audit</span></button>
+    <button class="rail-btn more" data-view="audit" title="Audit log (advanced)"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg><span>Audit</span></button>
+    <button class="rail-btn" id="more-btn" title="More tools"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span>More</span></button>
     <div class="rail-spacer"></div>
     <button class="rail-btn" id="theme-btn" title="Light / dark"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg><span>Theme</span></button>
   </nav>
@@ -57,8 +57,25 @@
 
     <div id="distress-banner" class="distress" hidden></div>
 
+    <!-- Watch: the default, minimal control-room screen -->
+    <section class="view" id="view-watch">
+      <div class="watch">
+        <div class="watch-map-wrap"><div id="watch-map" class="map"></div></div>
+        <div class="watch-side">
+          <div class="watch-bar">
+            <div><b id="watch-status">Press start to receive calls</b></div>
+            <button id="watch-toggle" class="btn primary">Start live watch</button>
+            <button id="watch-reset" class="link">reset</button>
+          </div>
+          <div id="watch-cards" class="watch-cards">
+            <div id="watch-empty" class="watch-empty">Calls appear here as they come in.<br>The system listens, works out what happened and prepares the response.<br>You decide: <b>Send</b>, <b>Hold</b> or <b>Resolved</b>.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Radar -->
-    <section class="view" id="view-radar">
+    <section class="view" id="view-radar" hidden>
       <div id="map" class="map"></div>
       <div class="map-overlay tl">
         <div class="chips" id="radar-filters"></div>
@@ -130,11 +147,12 @@
   <div id="toasts" class="toasts"></div>
 </div>
 
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="vendor/maplibre-gl.js"></script>
 <script src="js/core.js"></script>
 <script src="js/radar.js"></script>
 <script src="js/incidents.js"></script>
 <script src="js/live.js"></script>
 <script src="js/calls.js"></script>
+<script src="js/watch.js"></script>
 </body>
 </html>

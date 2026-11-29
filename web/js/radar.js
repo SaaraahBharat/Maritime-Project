@@ -1,10 +1,6 @@
 /* Radar: live traffic picture with zones, incidents, ships of opportunity and AIS-dark contacts. */
 "use strict";
 
-const MAP_STYLE = {
-  light: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
-  dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
-};
 const VTYPES = { fishing: "Fishing", cargo: "Cargo", tanker: "Tanker", passenger: "Passenger", tug: "Tug", dhow: "Dhow", pleasure: "Pleasure", unknown: "Unknown" };
 const VCOLOR = { fishing: "#2aa3b5", cargo: "#2b5a8c", tanker: "#1d3f66", passenger: "#5b8fc4", tug: "#6fb8c4", dhow: "#3f7fa8", pleasure: "#8cc9d2", unknown: "#a3a8ad" };
 
@@ -49,9 +45,6 @@ function addLayers() {
     paint: { "line-color": dark ? "#5b6b7d" : "#9aa3ad", "line-width": 0.8, "line-dasharray": [3, 3] } });
   m.addLayer({ id: "imbl", type: "line", source: "zones", filter: ["==", "zone", "IMBL"],
     paint: { "line-color": "#d2463f", "line-width": 1, "line-dasharray": [1, 2] } });
-  m.addLayer({ id: "zone-label", type: "symbol", source: "zones", filter: ["==", "$type", "Polygon"], minzoom: 4.5,
-    layout: { "text-field": ["get", "zone"], "text-size": 11, "text-font": ["Open Sans Regular"], "text-letter-spacing": 0.08, "text-transform": "uppercase" },
-    paint: { "text-color": dark ? "#6f7d8c" : "#8c929a", "text-halo-color": dark ? "#0d1218" : "#f5f2ea", "text-halo-width": 1 } });
   m.addSource("track", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   m.addLayer({ id: "track", type: "line", source: "track", paint: { "line-color": dark ? "#4cc3d3" : "#2aa3b5", "line-width": 1.6, "line-opacity": 0.7 } });
   m.addSource("vessels", { type: "geojson", data: vesselGeo() });
@@ -61,17 +54,11 @@ function addLayers() {
     layout: { "icon-image": "ship", "icon-size": ["interpolate", ["linear"], ["zoom"], 4, 0.42, 9, 0.75], "icon-rotate": ["get", "cog"],
       "icon-rotation-alignment": "map", "icon-allow-overlap": true },
     paint: { "icon-color": ["get", "color"], "icon-opacity": 0.9 } });
-  m.addLayer({ id: "v-label", type: "symbol", source: "vessels", minzoom: 8,
-    layout: { "text-field": ["get", "name"], "text-size": 10.5, "text-offset": [0, 1.3], "text-font": ["Open Sans Regular"] },
-    paint: { "text-color": dark ? "#c3c6c9" : "#3d4753", "text-halo-color": dark ? "#0d1218" : "#fff", "text-halo-width": 1 } });
   m.addSource("incidents", { type: "geojson", data: incidentGeo() });
   m.addLayer({ id: "inc-pulse", type: "circle", source: "incidents",
     paint: { "circle-radius": 14, "circle-color": ["get", "color"], "circle-opacity": 0.18, "circle-stroke-width": 0 } });
   m.addLayer({ id: "inc", type: "circle", source: "incidents",
     paint: { "circle-radius": 6.5, "circle-color": ["get", "color"], "circle-stroke-color": dark ? "#0d1218" : "#fff", "circle-stroke-width": 2 } });
-  m.addLayer({ id: "inc-label", type: "symbol", source: "incidents",
-    layout: { "text-field": ["get", "vessel"], "text-size": 11.5, "text-offset": [0, 1.5], "text-font": ["Open Sans Regular"] },
-    paint: { "text-color": ["get", "color"], "text-halo-color": dark ? "#0d1218" : "#fff", "text-halo-width": 1.2 } });
 }
 
 async function loadTraffic() {
@@ -138,10 +125,13 @@ async function openIncidentOnMap(id) {
 
 VIEWS.radar = {
   init() {
-    R.map = new maplibregl.Map({ container: "map", style: MAP_STYLE[document.documentElement.dataset.theme] || MAP_STYLE.light,
+    R.map = new maplibregl.Map({ container: "map", style: mapStyle(),
       center: [80.5, 13.5], zoom: 4.3, attributionControl: { compact: true } });
     R.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     R.map.addControl(new maplibregl.ScaleControl({ unit: "nautical" }), "bottom-right");
+    const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10 });
+    R.map.on("mousemove", "v-ship", (e) => tip.setLngLat(e.lngLat).setText(e.features[0].properties.name).addTo(R.map));
+    R.map.on("mouseleave", "v-ship", () => tip.remove());
     api("/api/zones").then((z) => { R.zones = z; R.map.getSource("zones")?.setData(z); });
     R.map.on("load", () => { addLayers(); loadTraffic(); });
     const pointer = (l) => { R.map.on("mouseenter", l, () => (R.map.getCanvas().style.cursor = "pointer")); R.map.on("mouseleave", l, () => (R.map.getCanvas().style.cursor = "")); };
@@ -154,7 +144,7 @@ VIEWS.radar = {
     document.addEventListener("click", (e) => { const v = e.target.closest("[data-vessel]"); if (v) { show("radar"); openVessel(v.dataset.vessel); } });
     $("#legend").innerHTML = `<span><i style="background:${VCOLOR.fishing}"></i>Fishing</span><span><i style="background:${VCOLOR.cargo}"></i>Merchant</span>` +
       `<span><i style="border:1.5px solid #a3a8ad"></i>Silent</span><span><i style="background:var(--critical)"></i>Incident</span>`;
-    on("theme", (t) => { R.map.setStyle(MAP_STYLE[t], { diff: false }); R.map.once("styledata", () => { addLayers(); }); });
+    on("theme", (t) => { R.map.setStyle(mapStyle(), { diff: false }); R.map.once("styledata", () => { addLayers(); }); });
     on("incident", () => loadTraffic());
     R.timer = setInterval(() => S.view === "radar" && loadTraffic(), 10000);
   },
