@@ -104,6 +104,34 @@ def _transcribe_indic(audio: np.ndarray, lang: Language) -> dict:
             "confidence": float(np.mean(probs)) if probs else 0.0}
 
 
+def load_audio(path: str, sr: int = 16000) -> np.ndarray:
+    """Any audio file -> mono float32 at `sr`.
+
+    soundfile handles WAV/FLAC/OGG/MP3; compressed containers such as WhatsApp's
+    AAC-in-MP4 or phone .m4a recordings go through PyAV (FFmpeg) instead.
+    """
+    from mdi.audio.channel import resample
+
+    try:
+        import soundfile as sf
+
+        x, file_sr = sf.read(path, dtype="float32", always_2d=False)
+        x = x.mean(1) if x.ndim > 1 else x
+        return resample(x, file_sr, sr).astype(np.float32)
+    except Exception:
+        import av
+
+        with av.open(path) as container:
+            stream = container.streams.audio[0]
+            resampler = av.AudioResampler(format="flt", layout="mono", rate=sr)
+            chunks = [f.to_ndarray().reshape(-1) for frame in container.decode(stream)
+                      for f in resampler.resample(frame)]
+            chunks += [f.to_ndarray().reshape(-1) for f in resampler.resample(None)]
+        if not chunks:
+            raise ValueError(f"no audio found in {path}")
+        return np.concatenate(chunks).astype(np.float32)
+
+
 def transcribe(audio: np.ndarray | str, lang: Language | str | None = None, size: str = "small",
                prompt: str | None = DOMAIN_PROMPT, indic: bool = False) -> dict:
     """Returns text, detected language, and a mean word probability as ASR confidence.
@@ -111,13 +139,7 @@ def transcribe(audio: np.ndarray | str, lang: Language | str | None = None, size
     indic=True routes Hindi/Tamil/Malayalam to the fine-tuned INDIC_WHISPER checkpoint (needs `lang`).
     """
     if isinstance(audio, str):
-        # Decode with soundfile instead of faster-whisper's PyAV path (version clashes on Windows).
-        import soundfile as sf
-
-        from mdi.audio.channel import resample
-
-        x, sr = sf.read(audio, dtype="float32", always_2d=False)
-        audio = resample(x.mean(1) if x.ndim > 1 else x, sr, 16000).astype(np.float32)
+        audio = load_audio(audio)
     if indic and lang is not None and Language(lang) in INDIC_WHISPER:
         return _transcribe_indic(audio, Language(lang))
     language_code = WHISPER_LANG[lang] if isinstance(lang, Language) else lang

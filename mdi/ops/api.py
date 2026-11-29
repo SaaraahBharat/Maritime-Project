@@ -1,0 +1,274 @@
+"""Operations endpoints: sign-in, zones, AIS radar, incidents, alerts, audit, live calls."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+
+import numpy as np
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel
+
+from mdi.ops import alerts, auth, incidents, live, store, zones
+from mdi.ops.ais import fleet
+
+router = APIRouter()
+
+
+class LoginIn(BaseModel):
+    username: str
+    password: str
+
+
+class IncidentIn(BaseModel):
+    transcript: str
+    report: dict
+    incident_id: str | None = None
+    source: str = "console"
+
+
+class FieldEdit(BaseModel):
+    field: str
+    value: object
+
+
+class StatusIn(BaseModel):
+    status: str
+    note: str = ""
+
+
+class ReasonIn(BaseModel):
+    reason: str
+
+
+def startup() -> None:
+    store.init()
+    auth.seed_users()
+
+
+# --- auth ----------------------------------------------------------------------------
+
+@router.post("/api/auth/login")
+def login(body: LoginIn) -> dict:
+    return auth.login(body.username.strip().lower(), body.password)
+
+
+@router.get("/api/auth/me")
+def me(user: dict = Depends(auth.current_user)) -> dict:
+    return auth.public(user)
+
+
+# --- zones ---------------------------------------------------------------------------
+
+@router.get("/api/zones")
+def get_zones() -> dict:
+    return zones.geojson()
+
+
+@router.get("/api/zones/locate")
+def locate(lat: float, lon: float) -> dict:
+    return zones.locate(lat, lon)
+
+
+# --- radar ---------------------------------------------------------------------------
+
+@router.get("/api/vessels")
+def vessels(user: dict = Depends(auth.current_user)) -> dict:
+    snap = fleet().snapshot()
+    return {"source": "simulated AIS", "count": len(snap), "vessels": snap}
+
+
+@router.get("/api/vessels/dark")
+def dark(user: dict = Depends(auth.current_user)) -> list[dict]:
+    return fleet().dark()
+
+
+@router.get("/api/vessels/near")
+def near(lat: float, lon: float, radius_nm: float = 30.0, user: dict = Depends(auth.current_user)) -> list[dict]:
+    return fleet().near(lat, lon, radius_nm)
+
+
+@router.get("/api/vessels/{mmsi}")
+def vessel(mmsi: str, user: dict = Depends(auth.current_user)) -> dict:
+    d = fleet().detail(mmsi)
+    if d is None:
+        raise HTTPException(404, "unknown MMSI")
+    d["nearby_incidents"] = [i for i in incidents.list_for(user) if i["lat"] is not None
+                             and abs(i["lat"] - d["lat"]) < 1 and abs(i["lon"] - d["lon"]) < 1]
+    return d
+
+
+# --- incidents -----------------------------------------------------------------------
+
+@router.get("/api/incidents")
+def list_incidents(closed: bool = False, user: dict = Depends(auth.current_user)) -> list[dict]:
+    return incidents.list_for(user, closed)
+
+
+def _get_visible(iid: str, user: dict) -> dict:
+    inc = incidents.get(iid)
+    if inc is None:
+        raise HTTPException(404, "unknown incident")
+    if not auth.can_view(user, inc["region"], iid):
+        raise HTTPException(403, f"incident belongs to {inc['region']}: use break-glass with a reason")
+    return inc
+
+
+@router.post("/api/incidents")
+def create_incident(body: IncidentIn, user: dict = Depends(auth.require("edit_own_region"))) -> dict:
+    return incidents.upsert(body.report, body.transcript, user["username"], body.incident_id, body.source)
+
+
+@router.get("/api/incidents/{iid}")
+def get_incident(iid: str, user: dict = Depends(auth.current_user)) -> dict:
+    inc = _get_visible(iid, user)
+    pos = inc.get("lat")
+    inc["nearby_vessels"] = fleet().near(inc["lat"], inc["lon"]) if pos is not None else []
+    inc["alert_history"] = store.rows("SELECT * FROM alerts WHERE incident_id=? ORDER BY created DESC", (iid,))
+    return inc
+
+
+@router.patch("/api/incidents/{iid}/field")
+def edit_field(iid: str, body: FieldEdit, user: dict = Depends(auth.current_user)) -> dict:
+    inc = _get_visible(iid, user)
+    if not auth.can_edit(user, inc["region"], iid):
+        raise HTTPException(403, "read-only for your role or region")
+    return incidents.edit_field(iid, body.field, body.value, user["username"])
+
+
+@router.post("/api/incidents/{iid}/status")
+def set_status(iid: str, body: StatusIn, user: dict = Depends(auth.current_user)) -> dict:
+    inc = _get_visible(iid, user)
+    if not auth.can_edit(user, inc["region"], iid):
+        raise HTTPException(403, "read-only for your role or region")
+    if inc["status"] == "cancellation_requested" and body.status == "closed" and not auth.can(user, "confirm_cancellation"):
+        raise HTTPException(403, "a supervisor must confirm a cancelled distress before it is closed")
+    return incidents.set_status(iid, body.status, user["username"], body.note)
+
+
+@router.post("/api/incidents/{iid}/break-glass")
+def break_glass(iid: str, body: ReasonIn, user: dict = Depends(auth.require("edit_own_region"))) -> dict:
+    if len(body.reason.strip()) < 10:
+        raise HTTPException(422, "give a reason of at least 10 characters")
+    if incidents.get(iid) is None:
+        raise HTTPException(404, "unknown incident")
+    return incidents.break_glass(iid, user, body.reason.strip())
+
+
+# --- alerts / audit --------------------------------------------------------------------
+
+@router.get("/api/alerts")
+def get_alerts(user: dict = Depends(auth.current_user)) -> dict:
+    region = None if user["region"] == "hq" else user["region"]
+    recent = store.rows("SELECT * FROM alerts" + (" WHERE region=?" if region else "") + " ORDER BY created DESC LIMIT 60",
+                        (region,) if region else ())
+    return {"open": alerts.open_alerts(region), "recent": recent, "ack_timeout_s": alerts.ACK_TIMEOUT_S}
+
+
+@router.post("/api/alerts/{aid}/ack")
+def ack(aid: int, user: dict = Depends(auth.require("ack_alerts"))) -> dict:
+    return alerts.acknowledge(aid, user["username"])
+
+
+@router.get("/api/audit")
+def audit_log(limit: int = 100, user: dict = Depends(auth.current_user)) -> dict:
+    if not (auth.can(user, "read_audit") or auth.can(user, "manage_users")):
+        raise HTTPException(403, "auditors and admins only")
+    return {"verify": store.verify_audit(),
+            "entries": store.rows("SELECT id, ts, username, action, target, payload FROM audit ORDER BY id DESC LIMIT ?", (limit,))}
+
+
+# --- WebSockets --------------------------------------------------------------------------
+
+def _ws_user(token: str | None) -> dict:
+    claims = auth.read_token(token or "")
+    u = store.rows("SELECT username, name, role, region FROM users WHERE username=?", (claims["sub"],))
+    if not u:
+        raise HTTPException(401, "unknown user")
+    return u[0]
+
+
+async def _ws_auth(ws: WebSocket) -> dict | None:
+    """Accept, then expect {"token": ...} as the first message (keeps tokens out of URLs and access logs)."""
+    await ws.accept()
+    try:
+        first = json.loads(await asyncio.wait_for(ws.receive_text(), timeout=10))
+        return _ws_user(first.get("token"))
+    except Exception:
+        await ws.close(code=4401)
+        return None
+
+
+@router.websocket("/ws/events")
+async def ws_events(ws: WebSocket):
+    user = await _ws_auth(ws)
+    if user is None:
+        return
+    alerts.hub.clients[id(ws)] = (ws, user)
+    try:
+        while True:
+            await ws.receive_text()  # keep-alive pings from the client
+    except WebSocketDisconnect:
+        pass
+    finally:
+        alerts.hub.clients.pop(id(ws), None)
+
+
+@router.websocket("/ws/live")
+async def ws_live(ws: WebSocket, call_id: str | None = None, mode: str = "text",
+                  speed: float = 1.0, loss: float = 0.0, jitter_ms: float = 0.0, delay_ms: float = 0.0,
+                  language: str = "en"):
+    """Live call. mode=text|audio replays a stored call; mode=mic receives float32 16 kHz PCM frames."""
+    user = await _ws_auth(ws)
+    if user is None:
+        return
+    from mdi.api import ROOT, audio_manifest, calls
+
+    async def send(ev: dict) -> None:
+        await ws.send_text(json.dumps(ev, default=str))
+
+    call = live.LiveCall(send, user, language)
+    try:
+        if mode == "mic":
+            rec = live.StreamingRecognizer(language)
+
+            async def frames():
+                while True:
+                    msg = await ws.receive()
+                    if msg.get("bytes"):
+                        yield np.frombuffer(msg["bytes"], dtype=np.float32)
+                    elif msg.get("text") == "end" or msg.get("type") == "websocket.disconnect":
+                        return
+
+            await send({"type": "ready", "mode": "mic", "t": 0})
+            await live.stream_frames(call, frames(), "CALLER", rec)
+            await call.done()
+        else:
+            d = calls().get(call_id or "")
+            if d is None:
+                await send({"type": "error", "message": "unknown call"})
+                return
+            m = audio_manifest().get(call_id)
+            if mode == "audio" and m:
+                await send({"type": "ready", "mode": "audio", "call_id": call_id, "t": 0})
+                call.language = d["language"]
+                await live.replay_audio(call, m["turns"], ROOT, speed, loss, jitter_ms, delay_ms)
+            else:
+                await send({"type": "ready", "mode": "text", "call_id": call_id, "t": 0})
+                await live.replay_text(call, d["transcript"], speed=speed)
+    except WebSocketDisconnect:
+        return
+    except Exception as e:  # report, never crash the socket silently
+        try:
+            await send({"type": "error", "message": f"{type(e).__name__}: {e}"})
+        except Exception:
+            pass
+    finally:
+        try:
+            await ws.close()
+        except Exception:
+            pass
+
+
+async def run_background() -> None:
+    asyncio.get_running_loop().create_task(alerts.escalation_loop())

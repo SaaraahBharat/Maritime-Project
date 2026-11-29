@@ -1,0 +1,131 @@
+[
+ {
+  "config": {
+   "mode": "text",
+   "speed": 4.0,
+   "loss": 0.0,
+   "jitter_ms": 0.0,
+   "delay_ms": 0.0,
+   "concurrency": 3
+  },
+  "calls": 3,
+  "errors": 0,
+  "wall_s": 15.5,
+  "time_to_first_text_s": {
+   "p50": 0.0,
+   "p95": 0.0,
+   "missing": 0
+  },
+  "time_to_position_s": {
+   "p50": 7.34,
+   "p95": 7.47,
+   "missing": 0
+  },
+  "time_to_alert_s": {
+   "p50": 7.47,
+   "p95": 7.47,
+   "missing": 1
+  },
+  "real_time_factor": {
+   "p50": null,
+   "p95": null,
+   "missing": 3
+  },
+  "flip_flops_per_call": 0.67,
+  "per_call": [
+   {
+    "call_id": "test-000012",
+    "time_to_first_text_s": 0.0,
+    "time_to_position_s": 7.47,
+    "time_to_alert_s": 7.47,
+    "time_to_high_severity_s": 7.47,
+    "field_flip_flops": {},
+    "frames_dropped": 0,
+    "real_time_factor": null,
+    "duration_s": 10.59,
+    "events": 71,
+    "wall_s": 12.95
+   },
+   {
+    "call_id": "test-000015",
+    "time_to_first_text_s": 0.0,
+    "time_to_position_s": 7.26,
+    "time_to_alert_s": 7.26,
+    "time_to_high_severity_s": 7.26,
+    "field_flip_flops": {
+     "incident_types": 1
+    },
+    "frames_dropped": 0,
+    "real_time_factor": null,
+    "duration_s": 13.09,
+    "events": 83,
+    "wall_s": 15.26
+   },
+   {
+    "call_id": "test-000039",
+    "time_to_first_text_s": 0.0,
+    "time_to_position_s": 7.34,
+    "time_to_alert_s": null,
+    "time_to_high_severity_s": null,
+    "field_flip_flops": {
+     "incident_types": 1
+    },
+    "frames_dropped": 0,
+    "real_time_factor": null,
+    "duration_s": 11.61,
+    "events": 74,
+    "wall_s": 13.81
+   }
+  ]
+ },
+ {
+  "config": {
+   "mode": "audio",
+   "speed": 1.0,
+   "loss": 0.1,
+   "jitter_ms": 80.0,
+   "delay_ms": 500.0,
+   "concurrency": 1
+  },
+  "calls": 1,
+  "errors": 0,
+  "wall_s": 76.6,
+  "time_to_first_text_s": {
+   "p50": 19.1,
+   "p95": 19.1,
+   "missing": 0
+  },
+  "time_to_position_s": {
+   "p50": null,
+   "p95": null,
+   "missing": 1
+  },
+  "time_to_alert_s": {
+   "p50": null,
+   "p95": null,
+   "missing": 1
+  },
+  "real_time_factor": {
+   "p50": 1.71,
+   "p95": 1.71,
+   "missing": 0
+  },
+  "flip_flops_per_call": 0,
+  "per_call": [
+   {
+    "call_id": "test-000012",
+    "time_to_first_text_s": 19.1,
+    "time_to_position_s": null,
+    "time_to_alert_s": null,
+    "time_to_high_severity_s": null,
+    "field_flip_flops": {},
+    "frames_dropped": 2,
+    "partials_shed": true,
+    "real_time_factor": 1.709,
+    "duration_s": 74.45,
+    "events": 9,
+    "wall_s": 76.58
+   }
+  ]
+ }
+]

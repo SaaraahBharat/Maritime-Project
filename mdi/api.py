@@ -186,7 +186,14 @@ async def transcribe_upload(file: UploadFile = File(...), language: Language = F
     with tempfile.NamedTemporaryFile(suffix=Path(file.filename or "a.wav").suffix, delete=False) as tmp:
         tmp.write(await file.read())
     t0 = time.perf_counter()
-    r = transcribe(tmp.name, language, indic=indic)
+    try:
+        r = transcribe(tmp.name, language, indic=indic)
+    except RuntimeError as e:  # e.g. mkl_malloc: the laptop ran out of RAM for the speech model
+        raise HTTPException(503, f"speech model could not run ({e}); close other apps and retry") from e
+    except Exception as e:
+        raise HTTPException(422, f"could not read this audio file: {e}") from e
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
     return {"transcript": "CALLER: " + r["text"], "asr_confidence": r["confidence"],
             "detected_language": r["language"], "seconds": round(time.perf_counter() - t0, 1), "indic": indic}
 
@@ -361,6 +368,14 @@ def metrics() -> list[dict]:
                     card("Speech", f"Kathbath {row['language'].upper()} WER, VHF channel", bl["wer"] + row["delta_wer"],
                          baseline=bl["wer"], ci=None,
                          note=f"Real human speech (AI4Bharat), n={bl['n']} · fine-tuned vs Whisper-small")
+    se = _report("safety_eval.json")
+    if se:
+        card("Safety layer", "CRITICAL calls rated LOW/MODERATE", se["with_safety_layer"]["critical_as_low_or_moderate"],
+             baseline=se["model"]["critical_as_low_or_moderate"],
+             note=f"Severity floors from distress rules · n={se['n']} synthetic test calls")
+        card("Safety layer", "Under-triaged calls", se["with_safety_layer"]["under_triage"],
+             baseline=se["model"]["under_triage"],
+             note=f"Accuracy {se['model']['accuracy']:.3f} to {se['with_safety_layer']['accuracy']:.3f}: over-triage accepted")
     llm = _report("llm_extraction.json")
     if llm:
         best = "routed" if "routed" in llm else "hybrid"
@@ -370,6 +385,17 @@ def metrics() -> list[dict]:
                 card("LLM extraction", f"SeaAlert ASR-high {label}", m["value"], baseline=c["value"],
                      note=f"{best.capitalize()} CRF+Qwen2.5-1.5B vs CRF alone · n={m['n']} · grounding guard on")
     return cards
+
+
+from mdi.ops import api as ops_api  # noqa: E402  (after `pipe`/`calls`, which it imports lazily)
+
+app.include_router(ops_api.router)
+
+
+@app.on_event("startup")
+async def _startup() -> None:
+    ops_api.startup()
+    await ops_api.run_background()
 
 
 @app.get("/")

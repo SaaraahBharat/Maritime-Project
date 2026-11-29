@@ -1,0 +1,80 @@
+{
+ "n": 2001,
+ "split": "synthetic test",
+ "model": {
+  "accuracy": 0.8081,
+  "recall": {
+   "LOW": 0.9579,
+   "MODERATE": 0.9,
+   "HIGH": 0.9193,
+   "CRITICAL": 0.5296
+  },
+  "under_triage": 333,
+  "critical_as_low_or_moderate": 21,
+  "over_triage": 51,
+  "confusion": [
+   [
+    182,
+    2,
+    6,
+    0
+   ],
+   [
+    3,
+    288,
+    29,
+    0
+   ],
+   [
+    16,
+    44,
+    843,
+    14
+   ],
+   [
+    11,
+    10,
+    249,
+    304
+   ]
+  ]
+ },
+ "with_safety_layer": {
+  "accuracy": 0.7951,
+  "recall": {
+   "LOW": 0.8737,
+   "MODERATE": 0.8531,
+   "HIGH": 0.8909,
+   "CRITICAL": 0.5836
+  },
+  "under_triage": 270,
+  "critical_as_low_or_moderate": 6,
+  "over_triage": 140,
+  "confusion": [
+   [
+    166,
+    2,
+    22,
+    0
+   ],
+   [
+    3,
+    273,
+    44,
+    0
+   ],
+   [
+    3,
+    25,
+    817,
+    72
+   ],
+   [
+    2,
+    4,
+    233,
+    335
+   ]
+  ]
+ }
+}

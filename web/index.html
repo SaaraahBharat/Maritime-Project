@@ -1,144 +1,135 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Maritime Distress Intelligence</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%230b1622'/><circle cx='16' cy='16' r='9' fill='none' stroke='%2338bdf8' stroke-width='2'/><circle cx='16' cy='16' r='3' fill='%23ef4444'/></svg>">
+  <title>Tidewatch · Maritime Distress Intelligence</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231F3A5F'/%3E%3Cpath d='M6 19c3-3 6 3 10 0s7 3 10 0' stroke='%23F6F3EC' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-        <circle cx="20" cy="20" r="18" class="bm-ring"/>
-        <circle cx="20" cy="20" r="11" class="bm-ring2"/>
-        <path d="M20 20 L20 2 A18 18 0 0 1 35.6 11 Z" class="bm-sweep"/>
-        <circle cx="27" cy="12" r="2.6" class="bm-blip"/>
-      </svg>
-      <div>
-        <div class="brand-title">Maritime Distress Intelligence</div>
-        <div class="brand-sub">VHF call analysis · search planning · decision support</div>
-      </div>
-    </div>
-    <nav class="tabs" role="tablist">
-      <button class="tab active" data-view="ops">Operations</button>
-      <button class="tab" data-view="board">Incident board <span class="count" id="board-count">0</span></button>
-      <button class="tab" data-view="perf">Model performance</button>
-    </nav>
-    <div class="top-right">
-      <button class="btn primary demo-btn" id="demo-btn" title="Play a full distress call end to end">▶ Live demo</button>
-      <div class="status" id="status"></div>
-      <div class="clock mono" id="clock">--:--:-- UTC</div>
-      <button class="icon-btn" id="theme-btn" title="Toggle light/dark">◐</button>
-    </div>
-  </header>
 
-  <!-- OPERATIONS -->
-  <main class="view active" id="view-ops">
-    <aside class="queue panel">
-      <div class="panel-head">
-        <h2>Incoming traffic</h2>
-        <span class="live-dot" title="Simulated channel 16 feed"></span>
-      </div>
-      <div class="chips" id="lang-filter">
-        <button class="chip active" data-lang="">All</button>
-        <button class="chip" data-lang="en">EN</button>
-        <button class="chip" data-lang="hi">हिं</button>
-        <button class="chip" data-lang="ta">த</button>
-        <button class="chip" data-lang="ml">മ</button>
-      </div>
-      <label class="switch-row"><input type="checkbox" id="audio-only"> <span>Calls with radio audio only</span></label>
-      <div class="call-list" id="call-list"></div>
-      <div class="queue-actions">
-        <button class="btn ghost" id="paste-btn">Paste transcript</button>
-        <button class="btn ghost" id="upload-btn">Upload audio</button>
-      </div>
-    </aside>
+<!-- Sign-in -->
+<section id="login" class="login">
+  <div class="login-card">
+    <div class="brand-lg"><span class="mark"></span><div><b>Tidewatch</b><small>Maritime Distress Intelligence</small></div></div>
+    <form id="login-form" autocomplete="on">
+      <label>Username<input id="login-user" name="username" autocomplete="username" required placeholder="op.mumbai"></label>
+      <label>Password<input id="login-pass" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary wide" type="submit">Sign in</button>
+      <p id="login-error" class="error" hidden></p>
+    </form>
+    <p class="fine">Accounts are scoped to a search-and-rescue region. Every action is recorded in a tamper-evident audit log.
+      Demo accounts are listed in <span class="mono">data/seed_users.json</span>.</p>
+  </div>
+</section>
 
-    <section class="stage">
-      <div class="pipeline" id="pipeline">
-        <div class="step" data-step="audio"><i></i><span>Audio</span><em></em></div>
-        <div class="step" data-step="asr"><i></i><span>ASR</span><em></em></div>
-        <div class="step" data-step="ner"><i></i><span>Entities</span><em></em></div>
-        <div class="step" data-step="sev"><i></i><span>Severity</span><em></em></div>
-        <div class="step" data-step="drift"><i></i><span>Drift</span><em></em></div>
-        <div class="step" data-step="dispatch"><i></i><span>Assets</span><em></em></div>
+<!-- Application -->
+<div id="app" class="shell" hidden>
+  <nav class="rail" aria-label="Main">
+    <div class="rail-mark" title="Tidewatch"><span class="mark"></span></div>
+    <button class="rail-btn" data-view="radar" title="Radar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></svg><span>Radar</span></button>
+    <button class="rail-btn" data-view="incidents" title="Incidents"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><span>Incidents</span></button>
+    <button class="rail-btn" data-view="live" title="Live call"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Live</span></button>
+    <button class="rail-btn" data-view="calls" title="Call library"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Calls</span></button>
+    <button class="rail-btn" data-view="performance" title="Model performance"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Models</span></button>
+    <button class="rail-btn" data-view="audit" title="Audit log"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg><span>Audit</span></button>
+    <div class="rail-spacer"></div>
+    <button class="rail-btn" id="theme-btn" title="Light / dark"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg><span>Theme</span></button>
+  </nav>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="crumbs"><h1 id="view-title">Radar</h1><span id="region-badge" class="badge"></span></div>
+      <div class="clocks"><span><small>UTC</small><b id="clock-utc">--:--</b></span><span hidden><b id="clock-ist"></b></span></div>
+      <div class="top-actions">
+        <span id="conn" class="conn" title="Live connection"></span>
+        <button id="mute-btn" class="icon-btn" title="Alarm sound on"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 010 6"/></svg></button>
+        <button id="bell-btn" class="icon-btn" title="Open alerts"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/></svg><em id="bell-count" hidden>0</em></button>
+        <div class="user"><b id="user-name"></b><small id="user-role"></small></div>
+        <button id="logout-btn" class="btn ghost sm">Sign out</button>
       </div>
-      <div id="map"></div>
-      <div class="map-empty" id="map-empty">
-        <div class="radar"><span></span></div>
-        <p>Select an incoming call to start analysis</p>
+    </header>
+
+    <div id="distress-banner" class="distress" hidden></div>
+
+    <!-- Radar -->
+    <section class="view" id="view-radar">
+      <div id="map" class="map"></div>
+      <div class="map-overlay tl">
+        <div class="chips" id="radar-filters"></div>
+        <div class="stat-row" id="radar-stats"></div>
       </div>
-      <div class="map-legend glass">
-        <div><b class="lg distress"></b>Reported position</div>
-        <div><b class="lg cloud"></b>Drift particles</div>
-        <div><b class="lg ring"></b>90% search area</div>
-        <div><b class="lg shift"></b>ML drift correction</div>
-        <div><b class="lg asset"></b>Rescue assets</div>
+      <div class="map-overlay bl legend" id="legend"></div>
+      <aside class="drawer" id="drawer" hidden><button class="drawer-x" id="drawer-x" aria-label="Close">×</button><div id="drawer-body"></div></aside>
+    </section>
+
+    <!-- Incidents -->
+    <section class="view split" id="view-incidents" hidden>
+      <div class="list-pane">
+        <div class="pane-head"><h2>Open incidents</h2><label class="toggle"><input type="checkbox" id="show-closed"> closed</label></div>
+        <div id="incident-list" class="list"></div>
       </div>
-      <div class="timeline glass" id="timeline">
-        <button class="icon-btn play" id="play-btn" title="Animate drift">▶</button>
-        <div class="tl-body">
-          <div class="tl-label"><span>Time since call</span><b class="mono" id="hours-label">2.0 h</b></div>
-          <input type="range" id="hours" min="0" max="24" step="0.5" value="2">
-          <div class="tl-ticks"><span>0</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>
+      <div class="detail-pane" id="incident-detail"><div class="empty">Select an incident</div></div>
+    </section>
+
+    <!-- Live call -->
+    <section class="view" id="view-live" hidden>
+      <div class="live-controls card">
+        <div class="seg" id="live-source"><button data-v="replay" class="on">Recorded call</button><button data-v="mic">Microphone</button></div>
+        <select id="live-call"></select>
+        <div class="seg" id="live-mode"><button data-v="text" class="on">Transcript</button><button data-v="audio">Audio + ASR</button></div>
+        <label class="mini">Speed <select id="live-speed"><option>1</option><option selected>2</option><option>4</option></select>×</label>
+        <details class="faults"><summary>Network faults</summary>
+          <label class="mini">Packet loss <input id="f-loss" type="range" min="0" max="0.3" step="0.05" value="0"><b id="f-loss-v">0%</b></label>
+          <label class="mini">Jitter <input id="f-jit" type="range" min="0" max="200" step="20" value="0"><b id="f-jit-v">0 ms</b></label>
+          <label class="mini">Satellite delay <input id="f-del" type="range" min="0" max="800" step="100" value="0"><b id="f-del-v">0 ms</b></label>
+        </details>
+        <button id="live-start" class="btn primary">Start</button>
+        <button id="live-stop" class="btn ghost" disabled>Stop</button>
+      </div>
+      <div class="live-grid">
+        <div class="card transcript-card"><div class="card-head"><h3>Live transcript</h3><span id="live-clock" class="mono muted">0.0 s</span></div><div id="live-transcript" class="transcript live"></div></div>
+        <div class="live-side">
+          <div class="card"><div class="card-head"><h3>Extracted as it is spoken</h3><span id="live-sev"></span></div><div id="live-fields" class="facts"></div><div id="live-notes"></div></div>
+          <div class="card"><div class="card-head"><h3>Latency</h3></div><div id="live-metrics" class="metric-strip"></div></div>
         </div>
-        <label class="switch-row compact"><input type="checkbox" id="ml-drift" checked> <span>LightGBM correction</span></label>
-        <div class="conditions mono" id="conditions"></div>
       </div>
     </section>
 
-    <aside class="incident panel" id="incident">
-      <div class="placeholder">
-        <h3>No active incident</h3>
-        <p>Pick a call from the queue. The system extracts who, where, what and how many, rates severity with
-          calibrated uncertainty, and plans the search. The operator verifies every field.</p>
+    <!-- Call library -->
+    <section class="view split" id="view-calls" hidden>
+      <div class="list-pane">
+        <div class="pane-head"><h2>Call library</h2>
+          <select id="lang-filter"><option value="">All languages</option><option value="en">English</option><option value="hi">Hindi</option><option value="ta">Tamil</option><option value="ml">Malayalam</option></select></div>
+        <label class="upload"><input type="file" id="upload" accept="audio/*,.wav,.mp3,.m4a,.mp4,.aac,.ogg,.opus,.flac"><span>Upload a recording</span></label>
+        <div id="call-list" class="list"></div>
       </div>
-    </aside>
+      <div class="detail-pane" id="call-detail"><div class="empty">Choose a recorded call, or upload one</div></div>
+    </section>
+
+    <!-- Performance -->
+    <section class="view scroll" id="view-performance" hidden><div id="perf" class="perf"></div></section>
+
+    <!-- Audit -->
+    <section class="view scroll" id="view-audit" hidden><div id="audit" class="audit"></div></section>
   </main>
 
-  <!-- BOARD -->
-  <main class="view" id="view-board">
-    <div class="board-wrap">
-      <div class="board-head">
-        <div>
-          <h2>Incident board</h2>
-          <p class="muted">Active incidents. Assignment minimises severity-weighted ETA (Hungarian algorithm).</p>
-        </div>
-        <button class="btn primary" id="assign-btn">Optimise asset assignment</button>
-      </div>
-      <table class="table" id="board-table">
-        <thead><tr><th>ID</th><th>Vessel</th><th>Incident</th><th>Severity</th><th>Position</th><th>POB</th><th>Missing</th><th>Assigned asset</th><th>ETA</th></tr></thead>
-        <tbody></tbody>
-      </table>
-      <div class="empty-note" id="board-empty">No incidents yet. Analyse a call and press <b>Add to board</b>.</div>
-    </div>
-  </main>
+  <aside class="alerts-panel" id="alerts-panel" hidden>
+    <div class="pane-head"><h2>Alerts</h2><button class="drawer-x" id="alerts-x" aria-label="Close">×</button></div>
+    <div id="alerts-list"></div>
+  </aside>
+  <div id="toasts" class="toasts"></div>
+</div>
 
-  <!-- PERFORMANCE -->
-  <main class="view" id="view-perf">
-    <div class="perf-wrap">
-      <h2>Model performance</h2>
-      <p class="muted">Held-out and external test results, read live from <span class="mono">reports/*.json</span>.
-        Bars compare the model (solid) with its baseline (outline).</p>
-      <div id="perf"></div>
-    </div>
-  </main>
-
-  <!-- modal -->
-  <div class="modal" id="modal" hidden>
-    <div class="modal-card panel">
-      <div class="panel-head"><h2 id="modal-title"></h2><button class="icon-btn" id="modal-close">✕</button></div>
-      <div id="modal-body"></div>
-    </div>
-  </div>
-  <div class="toast" id="toast" hidden></div>
-
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="app.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="js/core.js"></script>
+<script src="js/radar.js"></script>
+<script src="js/incidents.js"></script>
+<script src="js/live.js"></script>
+<script src="js/calls.js"></script>
 </body>
 </html>

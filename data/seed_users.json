@@ -1,0 +1,13 @@
+{
+  "note": "Demo accounts for the local console only. Change or delete before any real deployment.",
+  "users": [
+    {"username": "op.mumbai", "password": "demo-mrcc-2026", "name": "Watch officer, MRCC Mumbai", "role": "operator", "region": "west"},
+    {"username": "sup.mumbai", "password": "demo-mrcc-2026", "name": "Supervisor, MRCC Mumbai", "role": "supervisor", "region": "west"},
+    {"username": "op.chennai", "password": "demo-mrcc-2026", "name": "Watch officer, MRCC Chennai", "role": "operator", "region": "east"},
+    {"username": "sup.chennai", "password": "demo-mrcc-2026", "name": "Supervisor, MRCC Chennai", "role": "supervisor", "region": "east"},
+    {"username": "op.portblair", "password": "demo-mrcc-2026", "name": "Watch officer, MRCC Port Blair", "role": "operator", "region": "andaman"},
+    {"username": "admin.hq", "password": "demo-mrcc-2026", "name": "Coast Guard HQ", "role": "admin", "region": "hq"},
+    {"username": "navy.liaison", "password": "demo-mrcc-2026", "name": "Navy liaison", "role": "liaison", "region": "hq"},
+    {"username": "auditor", "password": "demo-mrcc-2026", "name": "Inquiry auditor", "role": "auditor", "region": "hq"}
+  ]
+}

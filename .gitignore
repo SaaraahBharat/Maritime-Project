@@ -34,6 +34,7 @@ build/
 !/data/**/*.py
 !/data/**/*.md
 !/data/**/.gitkeep
+!/data/seed_users.json
 
 # Saved models and checkpoints
 /models/**/*
@@ -73,3 +74,7 @@ Desktop.ini
 # External SeaAlert download/repository
 /data/external/seaalert/
 /data/external/martts/README.md
+
+# LoRA fine-tuning export (scripts/export_lora_data.py) and synthesised clips
+/data/lora_export.zip
+/data/lora_audio/

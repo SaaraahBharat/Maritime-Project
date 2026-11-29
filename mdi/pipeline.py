@@ -16,6 +16,7 @@ import numpy as np
 
 from mdi.data.templates import MRCC_ASK, VESSEL_TYPE_WORDS
 from mdi.nlp.models import INCIDENT_CLASSES, caller_text, severity_features
+from mdi.nlp import safety
 from mdi.nlp.position import parse_count, parse_position, normalise_numbers
 from mdi.schema import CRITICAL_FIELDS
 
@@ -44,18 +45,26 @@ class IncidentReport:
     suggested_questions: list[str] = field(default_factory=list)
     entities: list[dict] = field(default_factory=list)
     severity_features: np.ndarray | None = None
+    call_status: str = "active"  # active | relay | cancellation_requested | no_speech
+    safety_notes: list[str] = field(default_factory=list)  # rules that changed the model output
+    warnings: list[str] = field(default_factory=list)  # plausibility checks for the operator
+    parties: list[dict] = field(default_factory=list)  # every vessel involved (collision, relay)
 
     def to_json(self) -> dict:
         return {
             "fields": {k: {"value": v.value, "confidence": round(v.confidence, 3), "evidence": v.evidence}
                        for k, v in self.fields.items()},
-            "severity": SEVERITY_NAMES.get(self.severity),
+            "severity": SEVERITY_NAMES.get(self.severity, "UNKNOWN"),
             "severity_proba": {SEVERITY_NAMES[k]: round(v, 3) for k, v in self.severity_proba.items()},
             "severity_90pct_set": [SEVERITY_NAMES[k] for k in self.severity_set],
             "missing_fields": self.missing_fields,
             "low_confidence": self.low_confidence,
             "contradictions": self.contradictions,
             "suggested_questions": self.suggested_questions,
+            "call_status": self.call_status,
+            "safety_notes": self.safety_notes,
+            "warnings": self.warnings,
+            "parties": self.parties,
         }
 
 
@@ -105,6 +114,7 @@ class Pipeline:
     def extract(self, transcript: str) -> IncidentReport:
         rep = IncidentReport()
         ents = self.ner.predict(transcript)
+        ents = safety.augment_vessels(transcript, ents)
         rep.entities = ents
         by = {}
         for e in ents:
@@ -117,6 +127,17 @@ class Pipeline:
             # SMCP: the caller identifies itself first ("this is X"), so prefer the first
             # VESSEL span on a CALLER line; other names may be responding ships.
             caller_spans = [e for e in by["VESSEL"] if _speaker_at(transcript, e["start"]) == "CALLER"]
+            if safety.is_relay(transcript):
+                # MAYDAY RELAY: "this is <relaying station> ... MAYDAY <vessel in distress>"
+                selfs = [e for e in caller_spans if safety.is_self_identification(transcript, e["start"])]
+                self_names = {e["name"].lower() for e in selfs}
+                others = [e for e in caller_spans if e["name"].lower() not in self_names]
+                if others:
+                    caller_spans = others
+                    rep.call_status = "relay"
+                    if selfs:
+                        rep.fields["relayed_by"] = Field(selfs[0]["name"], selfs[0]["confidence"], selfs[0]["text"])
+                    rep.safety_notes.append("MAYDAY RELAY: vessel in distress is not the calling station")
             if caller_spans:
                 name, conf = caller_spans[0]["name"], caller_spans[0]["confidence"]
             else:
@@ -137,14 +158,28 @@ class Pipeline:
                 rep.fields["vessel_type"] = Field(vt, e["confidence"], e["text"])
                 break
 
-        for e in by.get("POSITION", []):
-            p = parse_position(e["text"])
-            if p:
-                rep.fields["position"] = Field(
-                    {"lat": round(p.lat, 4), "lon": round(p.lon, 4), "format": p.fmt, "uncertainty_nm": round(p.uncertainty_nm, 2)},
-                    e["confidence"], e["text"],
-                )
-                break
+        def _pos_field(p, conf, ev):
+            return Field({"lat": round(p.lat, 4), "lon": round(p.lon, 4), "format": p.fmt,
+                          "uncertainty_nm": round(p.uncertainty_nm, 2)}, conf, ev)
+
+        caller = caller_text(transcript) or transcript
+        corrected = safety.corrected_position(caller)
+        if corrected:  # the caller corrected themselves: latest position wins
+            rep.fields["position"] = _pos_field(corrected[0], 0.7, corrected[1])
+            rep.safety_notes.append("position corrected during the call: latest value used")
+        else:
+            for e in by.get("POSITION", []):
+                p = parse_position(e["text"])
+                if p:
+                    rep.fields["position"] = _pos_field(p, e["confidence"], e["text"])
+                    break
+            else:  # NER missed it: rule parser over the caller's speech, low confidence
+                p = parse_position(caller)
+                if p:
+                    rep.fields["position"] = _pos_field(p, 0.5, None)
+        if "position" in rep.fields:
+            pv = rep.fields["position"].value
+            rep.warnings += safety.position_warnings(pv["lat"], pv["lon"])
 
         pobs = [(parse_count(e["text"]), e) for e in by.get("POB", [])]
         pobs = [(v, e) for v, e in pobs if v]
@@ -159,7 +194,11 @@ class Pipeline:
             if len(distinct) > 1:
                 rep.contradictions.append(f"persons on board reported as {', '.join(map(str, distinct))}")
 
-        text = caller_text(transcript) or transcript
+        text = safety.strip_negated(caller) or "no information"
+        removed = " ".join(w for w in caller.split() if w not in set(text.split()))
+        if safety.HIGH_TERMS.search(removed) or safety.CRITICAL_TERMS.search(removed):
+            rep.safety_notes.append(f"negated or resolved hazard ignored: '{removed[:60].strip()}'")
+        by["INCIDENT"] = [e for e in by.get("INCIDENT", []) if not safety.is_negated(transcript, e["start"])]
         proba = self.incident_clf.predict_proba([text])[0]
         rep.incident_proba = {c: float(p) for c, p in zip(INCIDENT_CLASSES, proba)}
         types = self.incident_clf.predict([text])[0]
@@ -185,7 +224,52 @@ class Pipeline:
         rep.severity = int(np.argmax(sp)) + 1
         rep.severity_set = [i + 1 for i in self.conformal.predict_sets(sp[None, :])[0]]
         rep.severity_features = x[0]
+        self._apply_safety(rep, transcript, caller, text, by)
         return rep
+
+    @staticmethod
+    def _apply_safety(rep: IncidentReport, transcript: str, caller: str, stripped: str, by: dict) -> None:
+        # 1. Nothing said: abstain rather than guess an incident.
+        if safety.is_empty_call(caller):
+            rep.call_status = "no_speech"
+            rep.fields = {}
+            rep.severity, rep.severity_set, rep.severity_proba = None, [], {}
+            rep.missing_fields = list(CRITICAL_FIELDS)
+            rep.low_confidence, rep.contradictions = [], []
+            rep.suggested_questions = ["no usable speech: call the vessel back on channel 16 and ask for position"]
+            rep.safety_notes.append("no speech detected: model output withheld")
+            return
+        # 2. Cancelled distress: lower urgency but keep the case open for a supervisor.
+        if safety.is_cancellation(caller):
+            rep.call_status = "cancellation_requested"
+            rep.severity, rep.severity_set = 1, [1]
+            rep.suggested_questions.insert(0, "confirm cancellation and persons on board with the vessel directly")
+            rep.safety_notes.append("distress cancelled by caller: supervisor must confirm before closing")
+            return
+        # 3. Severity only escalates: explicit distress language sets a floor.
+        floor, reason = safety.severity_floor(stripped)
+        if rep.severity is not None and floor > rep.severity:
+            rep.safety_notes.append(f"severity raised {SEVERITY_NAMES[rep.severity]} to {SEVERITY_NAMES[floor]}: {reason}")
+            rep.severity = floor
+        rep.severity_set = [s for s in rep.severity_set if s >= floor] or [floor]
+        # 4. Several vessels (collision, relay): keep every party, attach POB to the nearest name before it.
+        names: dict[str, dict] = {}
+        for e in by.get("VESSEL", []):
+            names.setdefault(e["name"].lower(), {"name": e["name"], "start": e["start"],
+                                                 "self": safety.is_self_identification(transcript, e["start"])})
+        if len(names) > 1:
+            parties = sorted(names.values(), key=lambda d: d["start"])
+            main = rep.fields["vessel_name"].value.lower() if "vessel_name" in rep.fields else None
+            for pob in by.get("POB", []):
+                before = [d for d in parties if d["start"] < pob["start"]]
+                if before:
+                    before[-1].setdefault("pob", parse_count(pob["text"]))
+            rep.parties = [{"name": d["name"], "pob": d.get("pob"),
+                            "role": "in distress" if d["name"].lower() == main
+                            else ("relaying station" if rep.call_status == "relay" and d["self"] else "other vessel")}
+                           for d in parties]
+            if re.search(r"\bcollid|\bcollision|\bhit by\b|\bstruck\b", caller, re.I):
+                rep.safety_notes.append(f"{len(parties)} vessels involved: plan for each")
 
     def explain_severity(self, rep: IncidentReport) -> list[tuple[str, float]]:
         """Per-feature contribution to the log-odds of severity >= HIGH.

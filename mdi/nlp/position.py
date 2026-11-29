@@ -21,7 +21,10 @@ _EN_SMALL = {w: i for i, w in enumerate(spoken._EN_ONES)}  # zero..nineteen
 _EN_TENS = {w: i * 10 for i, w in enumerate(spoken._EN_TENS) if w}
 _MILES = {"mile", "miles", "मील", "மைல்", "മൈൽ"}
 _COMPASS = {c: i * 45 for i, c in enumerate(spoken.COMPASS)}
-_WRITTEN_DDM = re.compile(r"(\d{1,2})°(\d{1,2}(?:\.\d+)?)'?\s*([NS])\s+(\d{1,3})°(\d{1,2}(?:\.\d+)?)'?\s*([EW])")
+# Written positions: 09°48.7'N 076°14.5'E, 10° S, 75° W (minutes optional)
+_WRITTEN_DDM = re.compile(
+    r"(\d{1,2}(?:\.\d+)?)°\s*(?:(\d{1,2}(?:\.\d+)?)['′]?\s*)?([NS])\b[,\s]+"
+    r"(\d{1,3}(?:\.\d+)?)°\s*(?:(\d{1,2}(?:\.\d+)?)['′]?\s*)?([EW])\b", re.I)
 
 
 @dataclass
@@ -49,6 +52,8 @@ def _kind(tok: str) -> tuple[str, int] | None:
 def _flush(run: list[tuple[str, int, str]]) -> str:
     if all(k == "digit" for k, _, _ in run):
         return "".join(str(v) for _, v, _ in run)  # digit-by-digit: keep leading zeros
+    if all(k in ("digit", "literal") for k, _, _ in run):
+        return "".join(t if k == "literal" else str(v) for k, v, t in run)  # grouped digits: "419 123 456" -> 419123456
     total = 0
     for k, v, _ in run:
         total = total * 100 if k == "hundred" else total + v
@@ -93,9 +98,10 @@ def _sign(v: float, hemi: str) -> float:
 def parse_position(text: str) -> ParsedPosition | None:
     m = _WRITTEN_DDM.search(text)
     if m:
-        lat = _sign(int(m[1]) + float(m[2]) / 60, m[3].lower())
-        lon = _sign(int(m[4]) + float(m[5]) / 60, m[6].lower())
-        return ParsedPosition(lat, lon, "ddm", 0.1)
+        lat = _sign(float(m[1]) + float(m[2] or 0) / 60, m[3].lower())
+        lon = _sign(float(m[4]) + float(m[5] or 0) / 60, m[6].lower())
+        whole = m[2] is None and "." not in m[1]  # "10° N": +/- half a degree
+        return ParsedPosition(lat, lon, "ddm", 30.0 if whole else 0.1)
 
     norm = " ".join(normalise_numbers(text))
     m = re.search(r"(\d+) degrees? (\d+) decimal (\d+) (north|south) (\d+) degrees? (\d+) decimal (\d+) (east|west)", norm)
@@ -122,6 +128,12 @@ def parse_position(text: str) -> ParsedPosition | None:
         lat = _sign(float(f"{m[1]}.{m[2]}"), m[3])
         lon = _sign(float(f"{m[4]}.{m[5]}"), m[6])
         return ParsedPosition(lat, lon, "decimal", 0.5)
+
+    # Degrees only: "ten degrees north, seventy five degrees east"
+    m = re.search(r"(\d+(?:\.\d+)?) degrees? (north|south) (\d+(?:\.\d+)?) degrees? (east|west)", norm)
+    if m:
+        whole = "." not in m[1] + m[3]
+        return ParsedPosition(_sign(float(m[1]), m[2]), _sign(float(m[3]), m[4]), "degrees", 30.0 if whole else 3.0)
 
     return _parse_relative(text, norm.split())
 

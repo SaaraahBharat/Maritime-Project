@@ -19,10 +19,41 @@ python -m venv .venv
 .venv/Scripts/uvicorn mdi.api:app --port 8000                       # Phase 7: operator console -> http://localhost:8000
 ```
 
-The operator console (`web/`, served by the FastAPI app in `mdi/api.py`) has a
-call queue, a live map with the drift search area and asset routes, the
-extracted incident with evidence and confidence, and a model-performance view
-read from `reports/*.json`. **▶ Live demo** plays one distress call end to end.
+### Operator console
+
+`web/` (served by `mdi/api.py`, operations endpoints in `mdi/ops/`). Sign in with a
+demo account from `data/seed_users.json`; accounts are scoped to a search-and-rescue region.
+
+| View | What it does |
+|---|---|
+| Radar | Live traffic picture: ~150 AIS vessels (simulated feed, real-feed hook in `mdi/ops/ais.py`), zone boundaries, the India-Sri Lanka boundary line, incidents. Click a vessel for MMSI, speed, course, destination, 6 h track; AIS-dark contacts are flagged |
+| Incidents | Case file: key facts with quoted evidence and confidence, operator corrections (audited), safety notes, every vessel involved, calibrated severity with a 90% conformal set, drift search area, ships of opportunity, rescue assets, alert history |
+| Live call | Streams a call in real time (transcript replay, audio through streaming ASR, or the microphone). Fields fill in as they are spoken; time to position and time to alert are measured. Network faults (packet loss, jitter, satellite delay) can be injected |
+| Calls | Recorded and uploaded calls: ASR, translation, extraction, open as incident |
+| Models | Every evaluation result from `reports/*.json` |
+| Audit | Hash-chained log of every sign-in, edit, alert, acknowledgement and status change; tampering is detected |
+
+**Alerts.** Rules map each incident to INFO / WARNING / URGENT / DISTRESS (`mdi/ops/alerts.py`).
+DISTRESS shows a banner with a chime; an unacknowledged URGENT or DISTRESS alert
+escalates to the supervisor after 60 s and the regional commander after 180 s.
+
+**Regions and zones.** Three MRCC regions split into 11 zones (`mdi/ops/zones.py`).
+Thresholds: positions outside the validity box are rejected; within 10 nm of a zone
+border both zones are alerted; a drift cloud entering another zone alerts that zone;
+positions near the maritime boundary line alert for coordination with MRCC Colombo.
+A call received by one MRCC for another region is handed over with an URGENT alert.
+
+**Safety layer.** `mdi/nlp/safety.py` wraps the models: negation ("no fire") and resolved
+hazards are ignored, severity never drops below distress-rule floors, empty calls abstain,
+cancelled MAYDAYs need supervisor confirmation, MAYDAY RELAY names the vessel in distress
+rather than the relaying station, corrected positions replace the first one, and implausible
+positions are flagged. `tests/test_safety.py` holds the critical-call regression cases.
+
+```bash
+.venv/Scripts/python scripts/evaluate_safety.py                     # triage with and without the safety layer
+.venv/Scripts/python scripts/test_realtime.py --calls 5 --concurrency 5             # live-call latency (server running)
+.venv/Scripts/python scripts/test_realtime.py --calls 1 --mode audio --loss 0.1 --jitter-ms 80 --delay-ms 500
+```
 
 Heavier ML components (each has its own script and report):
 
@@ -40,6 +71,29 @@ Optional audio (Phase 1-2):
 .venv/Scripts/python scripts/synthesize_audio.py --split test --n 100
 .venv/Scripts/python scripts/evaluate_asr.py --model small          # WER by language/SNR + audio-to-incident metrics
 ```
+
+## LoRA fine-tuning (Whisper-small on simulated VHF audio)
+
+Our own fine-tune: a LoRA adapter (r=32, alpha=64, `q_proj`/`v_proj`, dropout 0.05) on
+`openai/whisper-small`, trained on free Colab T4 with the project's simulated marine-VHF
+calls in all four languages. The split is by call (train, val and test calls come from
+different dialogue files), and background-noise clips are split between train and test.
+
+1. Export the audio (MMS-TTS + `simulate_vhf`, fixed seed; cached in `data/lora_audio/`):
+   ```bash
+   .venv/Scripts/python scripts/export_lora_data.py      # -> data/lora_export.zip (< 300 MB), prints counts
+   ```
+2. Open `notebooks/whisper_lora_colab.ipynb` in Colab, set the runtime to T4 GPU, run all
+   cells and upload `data/lora_export.zip` when asked (about 1 to 1.5 h). It reports WER/CER
+   for base vs LoRA on the test CALLER turns and a call-level bootstrap 95% CI on the WER difference.
+3. Download `whisper_lora_adapter.zip`, unzip it into `models/whisper_lora/`, save the printed
+   JSON as `reports/asr_lora.json`, then check locally on CPU (needs `pip install peft`):
+   ```bash
+   .venv/Scripts/python scripts/evaluate_lora.py --base   # -> reports/asr_lora_local.json
+   ```
+   In code: `from mdi.speech_lora import transcribe_lora`.
+
+Result: _not run yet. Fill in from `reports/asr_lora.json` (base WER, LoRA WER, 95% CI)._
 
 ## Key results
 
