@@ -25,6 +25,27 @@ through the VHF channel simulator):
 .venv\Scripts\python scripts\make_demo_calls.py
 ```
 
+### Using real voices
+
+There is no public, licensed collection of real Indian Coast Guard distress calls, so the
+demo calls are scripted. To replace the synthetic voices with real people:
+
+```powershell
+.venv\Scripts\python scripts\import_recorded_calls.py --sheet
+```
+
+That writes `docs/RECORDING_SCRIPT.md`: every line with the file name to save it under.
+Record each line on a phone, copy the files into `data\recordings\` (for example
+`demo-01_t00.m4a`), then:
+
+```powershell
+.venv\Scripts\python scripts\import_recorded_calls.py
+```
+
+Caller turns get engine, wind and sea noise; every turn goes through the VHF channel
+simulator. Lines you have not recorded keep the synthetic voice. Restart the server
+afterwards so it picks up the new audio.
+
 ## The Watch screen
 
 1. Press **reset** (top right of the call list) for a clean board.
