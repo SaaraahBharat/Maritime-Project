@@ -146,6 +146,11 @@ class Pipeline:
             else:
                 name, _ = Counter(e["name"] for e in by["VESSEL"]).most_common(1)[0]
                 conf = max(e["confidence"] for e in by["VESSEL"] if e["name"] == name)
+            addressed = next((e for e in by["VESSEL"] if e.get("addressed")), None)
+            if addressed and addressed["name"].lower() != name.lower():
+                # the MRCC answered the vessel by name: the operator's hearing beats caller-side ASR
+                rep.safety_notes.append(f"vessel name from MRCC reply ('{addressed['name']}'; caller audio heard '{name}')")
+                name, conf = addressed["name"], max(conf, 0.8)
             rep.fields["vessel_name"] = Field(name, conf, name)
 
         for e in by.get("MMSI", []):
@@ -167,7 +172,11 @@ class Pipeline:
 
         caller = caller_text(transcript) or transcript
         corrected = safety.corrected_position(caller)
-        if corrected:  # the caller corrected themselves: latest position wins
+        readback = safety.confirmed_readback(transcript)
+        if readback:  # MRCC read the position back and the caller confirmed it
+            rep.fields["position"] = _pos_field(readback[0], 0.95, readback[1])
+            rep.safety_notes.append("position confirmed by MRCC read-back")
+        elif corrected:  # the caller corrected themselves: latest position wins
             rep.fields["position"] = _pos_field(corrected[0], 0.7, corrected[1])
             rep.safety_notes.append("position corrected during the call: latest value used")
         else:

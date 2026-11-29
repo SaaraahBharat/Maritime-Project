@@ -38,7 +38,7 @@ STYLE = {
     "fisher": ("Ravi", 1.12, "+8%", "engine"),
     "fisher_f": ("Heera", 1.1, "+6%", "engine"),
     "merchant": ("George", 1.05, "+4%", "bridge"),
-    "yacht": ("Mark", 1.15, "+10%", "wind"),
+    "yacht": ("Mark", 1.04, "+6%", "wind"),
     "mrcc": ("Heera", 0.95, "-2%", None),
 }
 
@@ -47,43 +47,49 @@ CALLS = [
         ("CALLER", "Mayday, mayday, mayday! [p] This is fishing boat Sagar Rani, Sagar Rani. [p] Our boat is capsizing, "
                    "water is coming in very fast! [p] Position one three degrees one five minutes north, [p] zero eight zero "
                    "degrees three zero minutes east. [p] Twelve persons on board. Please send help, over!"),
-        ("MRCC", "Sagar Rani, Sagar Rani, this is MRCC Chennai. Received your mayday. Are all crew wearing life jackets? Over."),
-        ("CALLER", "Some have life jackets, not all! [p] Boat is going over, please hurry, over!"),
+        ("MRCC", "Sagar Rani, this is MRCC Chennai. Received mayday. I read your position one three degrees one five minutes north, "
+                 "zero eight zero degrees three zero minutes east, twelve persons on board. Confirm, over."),
+        ("CALLER", "Affirmative, affirmative! [p] Some have life jackets, not all. [p] Boat is going over, please hurry, over!"),
     ], "gold": {"vessel": "Sagar Rani", "pob": 12, "incident_types": ["capsizing"], "lat": 13.25, "lon": 80.5, "severity": 4}},
     {"id": "demo-02", "caller": "merchant", "turns": [
         ("CALLER", "Mayday, mayday, mayday. This is motor vessel Ocean Pearl, Ocean Pearl. [p] We have a fire in the engine room. "
                    "[p] Position one eight degrees five four minutes north, zero seven two degrees one two minutes east. "
                    "[p] Twenty two persons on board. Over."),
-        ("MRCC", "Ocean Pearl, this is MRCC Mumbai. Received mayday. Is anyone injured? Over."),
-        ("CALLER", "Two crew have burns. [p] The fire is spreading to the accommodation. We are preparing the lifeboats. Over."),
+        ("MRCC", "Ocean Pearl, this is MRCC Mumbai. Received mayday. I read your position one eight degrees five four minutes north, "
+                 "zero seven two degrees one two minutes east. Confirm, and is anyone injured? Over."),
+        ("CALLER", "Affirmative. [p] Two crew have burns. [p] The fire is spreading to the accommodation. We are preparing the lifeboats. Over."),
     ], "gold": {"vessel": "Ocean Pearl", "pob": 22, "incident_types": ["fire", "medical"], "lat": 18.9, "lon": 72.2, "severity": 4}},
     {"id": "demo-03", "caller": "fisher", "turns": [
         ("CALLER", "Pan pan, pan pan, pan pan. This is fishing boat Matsya Devi, Matsya Devi. [p] Our engine has failed, "
                    "we are drifting. [p] Position zero nine degrees four five minutes north, zero seven five degrees five zero "
                    "minutes east. [p] Six persons on board, no injuries. Over."),
-        ("MRCC", "Matsya Devi, this is MRSC Kochi. Received pan pan. Can you anchor? Over."),
-        ("CALLER", "Negative, water is too deep. We need a tow. Over."),
+        ("MRCC", "Matsya Devi, this is MRSC Kochi. Received pan pan. I read your position zero nine degrees four five minutes north, "
+                 "zero seven five degrees five zero minutes east. Confirm, over."),
+        ("CALLER", "Correct. [p] Water is too deep to anchor. We need a tow. Over."),
     ], "gold": {"vessel": "Matsya Devi", "pob": 6, "incident_types": ["engine_failure"], "lat": 9.75, "lon": 75.8333, "severity": 1}},
     {"id": "demo-04", "caller": "yacht", "turns": [
         ("CALLER", "Mayday, mayday, mayday! This is sailing vessel Blue Heron, Blue Heron. [p] Man overboard, man overboard! "
                    "[p] Position one five degrees two zero minutes north, zero seven three degrees two five minutes east. "
                    "[p] Four persons on board, one in the water. Over!"),
-        ("MRCC", "Blue Heron, this is MRCC Mumbai. Keep the person in sight, throw a life ring and mark the position. Over."),
-        ("CALLER", "Life ring is in the water, we can still see him. [p] Please hurry. Over."),
+        ("MRCC", "Blue Heron, this is MRCC Mumbai. I read your position one five degrees two zero minutes north, zero seven three "
+                 "degrees two five minutes east. Confirm. Keep the person in sight and throw a life ring. Over."),
+        ("CALLER", "Affirmative. [p] Life ring is in the water, we can still see him. [p] Please hurry. Over."),
     ], "gold": {"vessel": "Blue Heron", "pob": 4, "incident_types": ["man_overboard"], "lat": 15.3333, "lon": 73.4167, "severity": 3}},
     {"id": "demo-05", "caller": "fisher_f", "turns": [
         ("CALLER", "Pan pan, pan pan, pan pan. This is trawler Jal Lakshmi, Jal Lakshmi. [p] One crew member has a serious "
                    "medical emergency, [p] chest pain, [p] he is sweating. Position one seven degrees three zero minutes north, "
                    "zero eight three degrees four five minutes east. [p] Nine persons on board. Request medical evacuation. Over."),
-        ("MRCC", "Jal Lakshmi, this is MRSC Visakhapatnam. Received. Is the patient conscious? Over."),
-        ("CALLER", "Yes, conscious, but pain is getting worse. Over."),
+        ("MRCC", "Jal Lakshmi, this is MRSC Visakhapatnam. I read your position one seven degrees three zero minutes north, "
+                 "zero eight three degrees four five minutes east. Confirm. Is the patient conscious? Over."),
+        ("CALLER", "Affirmative. [p] He is conscious, but pain is getting worse. Over."),
     ], "gold": {"vessel": "Jal Lakshmi", "pob": 9, "incident_types": ["medical"], "lat": 17.5, "lon": 83.75, "severity": 2}},
     {"id": "demo-06", "caller": "merchant", "turns": [
         ("CALLER", "Mayday, mayday, mayday. This is cargo ship Coral Star, Coral Star. [p] We have collided with fishing boat "
                    "Annapurna. [p] The fishing boat is sinking. Position one one degrees zero zero minutes north, zero eight zero "
-                   "degrees zero five minutes east. [p] We have eighteen on board. [p] The fishing boat has seven crew in the water. Over."),
-        ("MRCC", "Coral Star, this is MRCC Chennai. Remain on scene, launch your rescue boat and recover survivors. Over."),
-        ("CALLER", "Launching rescue boat now. [p] We can see four men in the water. Over."),
+                   "degrees zero five minutes east. [p] We have eighteen persons on board. [p] The fishing boat has seven crew in the water. Over."),
+        ("MRCC", "Coral Star, this is MRCC Chennai. I read your position one one degrees zero zero minutes north, zero eight zero "
+                 "degrees zero five minutes east. Confirm. Remain on scene and launch your rescue boat. Over."),
+        ("CALLER", "Affirmative. [p] Launching rescue boat now. [p] We can see four men in the water. Over."),
     ], "gold": {"vessel": "Coral Star", "pob": 18, "incident_types": ["collision", "capsizing"], "lat": 11.0, "lon": 80.0833, "severity": 4}},
 ]
 

@@ -100,7 +100,7 @@ _VESSEL_CUES = re.compile(
 _NOT_NAMES = {"mrcc", "mrsc", "mayday", "relay", "coast", "guard", "position", "over", "fishing", "cargo",
               "received", "we", "the", "all", "persons", "crew", "channel", "india", "indian",
               "trawler", "yacht", "boat", "ship", "vessel", "tug", "ferry", "tanker", "motor", "sailing",
-              "life", "your", "this", "our", "station"}
+              "life", "your", "this", "our", "station", "troller", "leading"}
 # The MRCC addresses the vessel by name at the start of its reply: "Blue Heron, MRCC Mumbai."
 _ADDRESSED = re.compile(r"^MRCC: " + _NAME + r",", re.M)
 
@@ -191,3 +191,25 @@ def position_warnings(lat: float, lon: float) -> list[str]:
     except Exception:
         pass
     return out
+
+
+# --- read-back confirmation ------------------------------------------------------------
+_AFFIRM = re.compile(r"\b(?:affirmative|affirm|correct|that is right|yes|roger)\b", re.I)
+
+
+def confirmed_readback(transcript: str):
+    """Radio procedure: the MRCC reads the position back and the caller confirms.
+
+    The MRCC side is the operator's own words, so a confirmed read-back is more reliable
+    than the caller's audio through ASR. Returns (ParsedPosition, evidence) or None.
+    """
+    from mdi.nlp.position import parse_position
+
+    lines = transcript.splitlines()
+    for i, line in enumerate(lines):
+        if not line.startswith("MRCC:"):
+            continue
+        p = parse_position(line[5:])
+        if p and any(l.startswith("CALLER:") and _AFFIRM.search(l) for l in lines[i + 1:i + 3]):
+            return p, line[5:].strip()[:90]
+    return None
