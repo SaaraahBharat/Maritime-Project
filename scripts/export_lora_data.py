@@ -25,7 +25,7 @@ Synthesised clips are cached in data/lora_audio/<split>/, so a rerun only zips.
 
 Usage:
     .venv/Scripts/python scripts/export_lora_data.py
-    .venv/Scripts/python scripts/export_lora_data.py --train-per-language 40 --max-mb 250
+    .venv/Scripts/python scripts/export_lora_data.py --train-per-language 50 --max-mb 250
 """
 
 from __future__ import annotations
@@ -130,7 +130,7 @@ def main() -> None:
     ap.add_argument("--cache", type=Path, default=Path("data/lora_audio"))
     ap.add_argument("--noise-dir", type=Path, default=Path("data/noise_musan"))
     ap.add_argument("--out", type=Path, default=Path("data/lora_export.zip"))
-    ap.add_argument("--train-per-language", type=int, default=50)
+    ap.add_argument("--train-per-language", type=int, default=70)
     ap.add_argument("--val-per-language", type=int, default=5)
     ap.add_argument("--test-per-language", type=int, default=15)
     ap.add_argument("--seed", type=int, default=2026)

@@ -360,3 +360,15 @@ h3, .kv small, .fact small, .stat small, .metric-strip small, .audit th, .clocks
 .stat { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 8px; min-width: 0; }
 .stat small { display: inline; white-space: nowrap; }
 .distress .esc { font-family: var(--font); }
+
+.inline-edit { display: flex; gap: 6px; align-items: center; }
+.inline-edit input { flex: 1; min-width: 0; padding: 5px 9px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface-2); }
+.inline-edit input:focus { outline: 2px solid var(--focus); outline-offset: -1px; }
+.handover-body { padding: 16px 18px; overflow: auto; flex: 1; }
+.handover .pane-head span { display: flex; gap: 6px; align-items: center; }
+@media print {
+  body * { visibility: hidden !important; }
+  #handover-panel, #handover-panel * { visibility: visible !important; }
+  #handover-panel { position: absolute; inset: 0; width: 100%; box-shadow: none; border: 0; }
+  #handover-print, #handover-x { display: none; }
+}

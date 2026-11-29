@@ -237,6 +237,30 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#alerts-x").onclick = () => ($("#alerts-panel").hidden = true);
   $("#mute-btn").onclick = () => { S.muted = !S.muted; $("#mute-btn").classList.toggle("muted-on", S.muted); $("#mute-btn").title = S.muted ? "Alarm sound off" : "Alarm sound on"; };
   $$(".rail-btn[data-view]").forEach((b) => (b.onclick = () => show(b.dataset.view)));
+  $("#handover-btn").onclick = openHandover;
+  $("#handover-x").onclick = () => ($("#handover-panel").hidden = true);
+  $("#handover-print").onclick = () => window.print();
   tick(); setInterval(tick, 10000);
   resume();
 });
+
+/* --- watch handover --- */
+async function openHandover() {
+  const h = await api("/api/handover");
+  const c = h.counts, when = new Date(h.generated * 1000).toISOString().slice(0, 16).replace("T", " ");
+  $("#handover-body").innerHTML = `
+    <p class="muted" style="margin:0 0 14px">${esc(REGION_NAME[h.region] || h.region)} · ${when} UTC · ${esc(S.user.name || h.by)}</p>
+    <div class="stat-row" style="margin-bottom:16px">
+      <div class="stat"><small>open</small><b>${c.open}</b></div><div class="stat ${c.critical ? "alert" : ""}"><small>critical</small><b>${c.critical}</b></div>
+      <div class="stat ${c.awaiting_ack ? "alert" : ""}"><small>awaiting ack</small><b>${c.awaiting_ack}</b></div>
+      ${c.cancellation_pending ? `<div class="stat"><small>cancel pending</small><b>${c.cancellation_pending}</b></div>` : ""}</div>
+    <div class="rows">${h.incidents.map((i) => {
+      const s = SEV_BY_LEVEL[i.severity] || "UNKNOWN";
+      return `<div class="row click" data-open="${esc(i.id)}"><span class="pill ${s}">${s.toLowerCase()}</span>
+        <span class="grow">${esc(i.vessel || "Unknown vessel")}<br><small>${esc(i.zone || "no position")} · ${esc(i.status.replaceAll("_", " "))} · ${i.age_min} min${i.calls > 1 ? ` · ${i.calls} calls` : ""}${i.missing.length ? ` · missing ${esc(i.missing.join(", ").replaceAll("_", " "))}` : ""}</small></span>
+        <small>${i.pob ?? "?"} pob</small></div>`; }).join("") || `<div class="row"><small>No open incidents</small></div>`}</div>
+    ${h.open_alerts.length ? `<h3 style="margin:18px 0 8px">Unacknowledged alerts</h3><div class="rows">${h.open_alerts.map((a) => `<div class="row"><span class="grow">${esc(a.message)}</span><small>${ago(a.created)}</small></div>`).join("")}</div>` : ""}`;
+  $("#alerts-panel").hidden = true;
+  $("#handover-panel").hidden = false;
+}
+document.addEventListener("click", (e) => { if (e.target.closest("#handover-panel [data-open]")) $("#handover-panel").hidden = true; });

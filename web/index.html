@@ -46,6 +46,7 @@
       <div class="crumbs"><h1 id="view-title">Radar</h1><span id="region-badge" class="badge"></span></div>
       <div class="clocks"><span><small>UTC</small><b id="clock-utc">--:--</b></span><span hidden><b id="clock-ist"></b></span></div>
       <div class="top-actions">
+        <button id="handover-btn" class="btn ghost sm">Handover</button>
         <span id="conn" class="conn" title="Live connection"></span>
         <button id="mute-btn" class="icon-btn" title="Alarm sound on"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 010 6"/></svg></button>
         <button id="bell-btn" class="icon-btn" title="Open alerts"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/></svg><em id="bell-count" hidden>0</em></button>
@@ -121,6 +122,10 @@
   <aside class="alerts-panel" id="alerts-panel" hidden>
     <div class="pane-head"><h2>Alerts</h2><button class="drawer-x" id="alerts-x" aria-label="Close">×</button></div>
     <div id="alerts-list"></div>
+  </aside>
+  <aside class="alerts-panel handover" id="handover-panel" hidden>
+    <div class="pane-head"><h2>Watch handover</h2><span><button class="btn sm ghost" id="handover-print">Print</button><button class="drawer-x" id="handover-x" aria-label="Close" style="position:static">×</button></span></div>
+    <div id="handover-body" class="handover-body"></div>
   </aside>
   <div id="toasts" class="toasts"></div>
 </div>

@@ -211,6 +211,13 @@ class Fleet:
                             "eta_min": round(nm / speed * 60), "lat": v.lat, "lon": v.lon})
             return out[:k]
 
+    def has_track(self, name, mmsi) -> bool:
+        with self.lock:
+            if mmsi and mmsi in self.vessels and self.vessels[mmsi].status != "in_distress":
+                return True
+            return bool(name) and any(v.name.lower() == name.lower() and v.status != "in_distress"
+                                      for v in self.vessels.values())
+
     def dark(self) -> list[dict]:
         now = time.time()
         with self.lock:

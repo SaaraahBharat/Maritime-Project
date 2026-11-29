@@ -69,11 +69,11 @@ async function openIncident(id) {
   let d;
   try { d = await api(`/api/incidents/${id}`); } catch (x) {
     $("#incident-detail").innerHTML = `<div class="empty"><div style="text-align:center">${esc(x.message)}<br><br>
-      ${x.message.includes("break-glass") ? `<button class="btn" id="bg-btn">Request emergency access</button>` : ""}</div></div>`;
-    $("#bg-btn")?.addEventListener("click", async () => {
-      const reason = prompt("Reason for opening another region's incident (audited, supervisor notified):");
-      if (!reason) return;
-      try { await api(`/api/incidents/${id}/break-glass`, { method: "POST", body: { reason } }); openIncident(id); } catch (e) { toast(e.message, "WARNING"); }
+      ${x.message.includes("break-glass") ? `<form id="bg-form" class="inline-edit" style="margin-top:14px"><input id="bg-reason" placeholder="Reason (recorded, supervisor notified)" minlength="10" required>
+        <button class="btn sm">Open with emergency access</button></form>` : ""}</div></div>`;
+    $("#bg-form")?.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      try { await api(`/api/incidents/${id}/break-glass`, { method: "POST", body: { reason: $("#bg-reason").value } }); openIncident(id); } catch (e) { toast(e.message, "WARNING"); }
     });
     return;
   }
@@ -92,7 +92,7 @@ async function openIncident(id) {
   $("#incident-detail").innerHTML = `
     <div class="d-head">
       <div><h2>${esc(d.vessel || "Unknown vessel")}</h2>
-        <div class="meta"><span class="mono">${esc(d.id)}</span> · ${esc(d.zone || "no position")} · ${esc(d.location?.mrcc || "")} · updated ${ago(d.updated)} ago</div>
+        <div class="meta"><span class="mono">${esc(d.id)}</span>${d.calls > 1 ? ` · ${d.calls} calls` : ""} · ${esc(d.zone || "no position")} · ${esc(d.location?.mrcc || "")} · updated ${ago(d.updated)} ago</div>
         <div style="margin-top:8px"><span class="pill ${sev}">${sev}</span> <span class="pill outline">${esc(STATUS_LABEL[d.status] || d.status)}</span>
         ${rep.call_status && rep.call_status !== "active" ? `<span class="pill outline">${esc(rep.call_status.replaceAll("_", " "))}</span>` : ""}</div></div>
       <div class="d-actions">${actions.join("")}</div>
@@ -157,13 +157,21 @@ VIEWS.incidents = {
       }
       const ed = e.target.closest("[data-edit]");
       if (ed) {
-        const k = ed.dataset.edit, cur = I.current.report.fields[k]?.value;
-        let v = prompt(`Correct ${FIELD_LABEL[k] || k} (original kept in the audit log):`, Array.isArray(cur) ? cur.join(", ") : cur ?? "");
-        if (v === null) return;
-        if (k === "pob") v = parseInt(v, 10);
-        if (k === "incident_types") v = v.split(",").map((s) => s.trim().replaceAll(" ", "_")).filter(Boolean);
-        try { await api(`/api/incidents/${I.current.id}/field`, { method: "PATCH", body: { field: k, value: v } }); toast("Field verified and saved"); openIncident(I.current.id); }
-        catch (x) { toast(x.message, "WARNING"); }
+        const k = ed.dataset.edit, cur = I.current.report.fields[k]?.value, row = ed.closest(".fact");
+        const val = Array.isArray(cur) ? cur.map((x) => String(x).replaceAll("_", " ")).join(", ") : cur ?? "";
+        row.querySelector("b").innerHTML = `<form class="inline-edit"><input value="${esc(val)}" aria-label="${esc(FIELD_LABEL[k] || k)}">
+          <button class="btn sm primary">Save</button><button type="button" class="btn sm ghost" data-cancel>Cancel</button></form>`;
+        const form = row.querySelector("form"), input = form.querySelector("input");
+        input.focus(); input.select();
+        form.querySelector("[data-cancel]").onclick = () => openIncident(I.current.id);
+        form.onsubmit = async (ev) => {
+          ev.preventDefault();
+          let v = input.value.trim();
+          if (k === "pob") v = parseInt(v, 10);
+          if (k === "incident_types") v = v.split(",").map((x) => x.trim().replaceAll(" ", "_")).filter(Boolean);
+          try { await api(`/api/incidents/${I.current.id}/field`, { method: "PATCH", body: { field: k, value: v } }); toast("Saved and marked verified"); openIncident(I.current.id); }
+          catch (x) { toast(x.message, "WARNING"); }
+        };
       }
     });
     $("#incident-detail").addEventListener("input", (e) => {

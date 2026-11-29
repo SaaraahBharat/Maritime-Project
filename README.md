@@ -81,7 +81,7 @@ different dialogue files), and background-noise clips are split between train an
 
 1. Export the audio (MMS-TTS + `simulate_vhf`, fixed seed; cached in `data/lora_audio/`):
    ```bash
-   .venv/Scripts/python scripts/export_lora_data.py      # -> data/lora_export.zip (< 300 MB), prints counts
+   .venv/Scripts/python scripts/export_lora_data.py      # -> data/lora_export.zip (~276 MB), prints counts
    ```
 2. Open `notebooks/whisper_lora_colab.ipynb` in Colab, set the runtime to T4 GPU, run all
    cells and upload `data/lora_export.zip` when asked (about 1 to 1.5 h). It reports WER/CER

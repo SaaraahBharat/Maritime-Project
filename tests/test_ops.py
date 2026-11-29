@@ -111,3 +111,32 @@ def test_live_metrics_flip_flops():
     m.observe({"fields": {"pob": {"value": 6}, "position": {"value": {"lat": 1}}}}, [])
     s = m.summary()
     assert s["field_flip_flops"] == {"pob": 1} and s["time_to_alert_s"] is not None and s["time_to_position_s"] is not None
+
+
+def _report(vessel, lat, lon, sev="HIGH", mmsi=None, pob=None):
+    f = {"vessel_name": {"value": vessel, "confidence": 0.9}, "position": {"value": {"lat": lat, "lon": lon}, "confidence": 0.9}}
+    if mmsi:
+        f["mmsi"] = {"value": mmsi, "confidence": 1.0}
+    if pob:
+        f["pob"] = {"value": pob, "confidence": 1.0}
+    return {"fields": f, "severity": sev, "missing_fields": [], "call_status": "active"}
+
+
+def test_repeat_call_is_merged_and_never_lowers_severity(ops):
+    from mdi.ops import incidents
+
+    a = incidents.upsert(_report("Sea Hawk", 18.9, 72.5, "CRITICAL", pob=6), "CALLER: first", "op")
+    b = incidents.upsert(_report("Sea Hawke", 18.91, 72.51, "HIGH"), "CALLER: second", "op")  # ASR misspelling
+    assert b["id"] == a["id"] and b["calls"] == 2
+    assert b["report"]["severity"] == "CRITICAL" and b["report"]["fields"]["pob"]["value"] == 6
+    c = incidents.upsert(_report("Lakshmi", 13.0, 80.5), "CALLER: other", "op")
+    assert c["id"] != a["id"]
+
+
+def test_handover_summary(ops):
+    from mdi.ops import auth, incidents
+
+    auth.create_user("op", "pw-123456", "Op", "operator", "west")
+    incidents.upsert(_report("Sea Hawk", 18.9, 72.5, "CRITICAL"), "CALLER: x", "op")
+    s = incidents.handover_summary({"username": "op", "role": "operator", "region": "west"})
+    assert s["counts"]["open"] == 1 and s["counts"]["critical"] == 1

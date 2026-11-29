@@ -2,14 +2,59 @@
 
 from __future__ import annotations
 
+import difflib
 import json
 import time
 import uuid
 
 from mdi.ops import alerts, store, zones
+from mdi.data.spoken import haversine_nm
 from mdi.ops.ais import fleet
 
 STATUSES = ["open", "assigned", "on_scene", "cancellation_requested", "closed"]
+MERGE_RADIUS_NM = 5.0
+MERGE_WINDOW_S = 2 * 3600  # a vessel calling again within 2 h is the same incident
+MERGE_POSITION_ONLY_S = 30 * 60  # an unnamed call at the same spot within 30 min is too
+HOAX_CHECK_NM = 20.0
+
+
+def _same_name(a, b) -> bool:
+    if not a or not b:
+        return False
+    return difflib.SequenceMatcher(None, a.lower(), b.lower()).ratio() >= 0.85
+
+
+def find_duplicate(vessel, mmsi, lat, lon, now: float | None = None) -> dict | None:
+    """Record linkage for repeat calls: MMSI exact, else fuzzy vessel name (unless far apart),
+    else an unnamed call within MERGE_RADIUS_NM and MERGE_POSITION_ONLY_S."""
+    now = now or time.time()
+    for r in store.rows("SELECT * FROM incidents WHERE status != 'closed' AND updated > ? ORDER BY updated DESC",
+                        (now - MERGE_WINDOW_S,)):
+        inc = _row_to_incident(r)
+        their_mmsi = ((inc.get("report") or {}).get("fields", {}).get("mmsi") or {}).get("value")
+        both = lat is not None and inc["lat"] is not None
+        d = haversine_nm(lat, lon, inc["lat"], inc["lon"]) if both else None
+        if mmsi and their_mmsi and mmsi == their_mmsi:
+            return inc
+        if _same_name(vessel, inc["vessel"]) and not (d is not None and d > 60):
+            return inc
+        if d is not None and d <= MERGE_RADIUS_NM and not (vessel and inc["vessel"]) and now - inc["updated"] <= MERGE_POSITION_ONLY_S:
+            return inc
+    return None
+
+
+def _merge_reports(old: dict, new: dict) -> dict:
+    """Field-level merge: the newer call wins; fields it did not repeat are kept from the earlier one."""
+    merged = dict(new)
+    fields = dict((old or {}).get("fields", {}))
+    fields.update(new.get("fields", {}))
+    merged["fields"] = fields
+    merged["missing_fields"] = [m for m in new.get("missing_fields", []) if m not in fields]
+    rank = {"LOW": 1, "MODERATE": 2, "HIGH": 3, "CRITICAL": 4}
+    if rank.get(old.get("severity"), 0) > rank.get(new.get("severity"), 0) and new.get("call_status") != "cancellation_requested":
+        merged["severity"] = old["severity"]  # a repeat call never lowers severity
+    merged["safety_notes"] = list(new.get("safety_notes", [])) + ["repeat call merged into this incident"]
+    return merged
 
 
 def _row_to_incident(r: dict) -> dict:
@@ -30,10 +75,25 @@ def upsert(report: dict, transcript: str, user: str, incident_id: str | None = N
     mmsi = (f.get("mmsi") or {}).get("value")
     sev_level = {"LOW": 1, "MODERATE": 2, "HIGH": 3, "CRITICAL": 4}.get(report.get("severity"))
     status = "cancellation_requested" if report.get("call_status") == "cancellation_requested" else "open"
+    merged_from_repeat = False
+    if incident_id is None and source != "operator_edit":
+        dup = find_duplicate(vessel, mmsi, lat, lon, now)
+        if dup:
+            incident_id, merged_from_repeat = dup["id"], True
+            report = _merge_reports(dup.get("report") or {}, report)
+            transcript = (dup.get("transcript") or "") + "\n--- repeat call ---\n" + transcript
+            f = report["fields"]
+            pos = (f.get("position") or {}).get("value")
+            lat, lon = (pos["lat"], pos["lon"]) if pos else (None, None)
+            loc = zones.locate(lat, lon) if pos else loc
+            vessel = (f.get("vessel_name") or {}).get("value")
+            sev_level = {"LOW": 1, "MODERATE": 2, "HIGH": 3, "CRITICAL": 4}.get(report.get("severity"))
     iid = incident_id or "INC-" + time.strftime("%y%m%d") + "-" + uuid.uuid4().hex[:4].upper()
     existing = store.rows("SELECT * FROM incidents WHERE id=?", (iid,))
     region = loc.get("region") or (existing[0]["region"] if existing else None) or "hq"
-    data = {"report": report, "transcript": transcript, "location": loc, "source": source}
+    prev_calls = (_row_to_incident(existing[0]).get("calls") or 1) if existing else 0
+    data = {"report": report, "transcript": transcript, "location": loc, "source": source,
+            "calls": prev_calls + 1 if merged_from_repeat or not existing else prev_calls}
     if existing:
         prev = _row_to_incident(existing[0])
         if prev["status"] in ("assigned", "on_scene", "closed") and status == "open":
@@ -51,6 +111,16 @@ def upsert(report: dict, transcript: str, user: str, incident_id: str | None = N
         store.execute("INSERT OR REPLACE INTO grants VALUES (?,?,?,?)", (user, iid, "received the call", now))
         alerts.raise_alert("URGENT", "handover", f"Call received by {taker[0]['region']} for your region: "
                            f"{vessel or 'unknown vessel'} in {loc.get('zone')}", iid, [region, taker[0]["region"]])
+    if merged_from_repeat:
+        alerts.raise_alert("INFO", "repeat_call", f"Repeat call from {vessel or 'the same position'} merged into {iid}",
+                           iid, [region])
+    if pos and not existing:  # plausibility: is anything actually out there?
+        if not fleet().near(lat, lon, HOAX_CHECK_NM) and not fleet().has_track(vessel, mmsi):
+            report.setdefault("warnings", []).append(
+                f"no AIS traffic within {HOAX_CHECK_NM:.0f} nm and no matching AIS track: verify by call-back "
+                "(small boats often carry no AIS, so this is not proof of a hoax)")
+            data["report"] = report
+            store.execute("UPDATE incidents SET data=? WHERE id=?", (json.dumps(data), iid))
     link = fleet().link_incident(iid, vessel, mmsi, lat, lon) if (vessel or mmsi or pos) else None
     inc = get(iid)
     inc["ais_link"] = link
@@ -109,3 +179,24 @@ def break_glass(iid: str, user: dict, reason: str) -> dict:
     alerts.raise_alert("WARNING", "break_glass", f"{user['name']} ({user['region']}) opened {iid}: {reason}",
                        iid, [inc["region"]])
     return inc
+
+
+def handover_summary(user: dict) -> dict:
+    """Shift handover: what the next watch must know, in one view."""
+    from mdi.ops.auth import can_view
+
+    rows = [_row_to_incident(r) for r in store.rows("SELECT * FROM incidents WHERE status != 'closed' ORDER BY severity DESC")]
+    rows = [r for r in rows if can_view(user, r["region"], r["id"])]
+    open_alerts = alerts.open_alerts(None if user["region"] == "hq" else user["region"])
+    out = []
+    for r in rows:
+        rp = r.get("report") or {}
+        out.append({"id": r["id"], "vessel": r["vessel"], "severity": r["severity"], "status": r["status"], "zone": r["zone"],
+                    "pob": (rp.get("fields", {}).get("pob") or {}).get("value"), "calls": r.get("calls", 1),
+                    "missing": rp.get("missing_fields", []), "age_min": round((time.time() - r["created"]) / 60)})
+    store.audit(user["username"], "handover_summary", "", {"incidents": len(out), "open_alerts": len(open_alerts)})
+    return {"generated": time.time(), "by": user["username"], "region": user["region"], "incidents": out,
+            "open_alerts": open_alerts,
+            "counts": {"open": len(out), "critical": sum(1 for r in out if r["severity"] == 4),
+                       "awaiting_ack": len(open_alerts),
+                       "cancellation_pending": sum(1 for r in out if r["status"] == "cancellation_requested")}}

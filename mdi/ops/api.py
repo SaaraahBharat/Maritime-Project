@@ -155,6 +155,11 @@ def break_glass(iid: str, body: ReasonIn, user: dict = Depends(auth.require("edi
     return incidents.break_glass(iid, user, body.reason.strip())
 
 
+@router.get("/api/handover")
+def handover(user: dict = Depends(auth.current_user)) -> dict:
+    return incidents.handover_summary(user)
+
+
 # --- alerts / audit --------------------------------------------------------------------
 
 @router.get("/api/alerts")
