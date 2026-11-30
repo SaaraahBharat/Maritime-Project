@@ -127,20 +127,29 @@ function lineChart({ series, xlabel = "", ylabel = "", markers = [], height = 22
 async function experimentsHtml() {
   let html = "";
   try {
-    const a = await api("/api/report/active_learning"), d = a.curves["uncertainty+diversity"], u = a.curves.uncertainty, r = a.curves.random;
+    const rep = await api("/api/report/active_learning");
     const pts = (c) => c.labels.map((l, i) => [l, c.mean[i], c.lo[i], c.hi[i]]);
-    html += `<div class="perf-group"><h3>Learning from operator corrections (active learning)</h3><div class="xp">
-      ${lineChart({ series: [
-        ...(a.curves["warm start"] ? [{ name: `Random first ${a.warm_start_labels}, then least certain + diverse`, color: cssVar("--accent-2"), points: pts(a.curves["warm start"]) }] : []),
-        ...(d ? [{ name: "Least certain, diverse calls", color: cssVar("--accent"), points: pts(d) }] : []),
-        { name: "Least certain calls only", color: cssVar("--high"), points: pts(u) },
-        { name: "Random calls", color: cssVar("--muted"), points: pts(r) }], xlabel: "operator labels", ylabel: "incident macro-F1" })}
-      <div class="xp-text"><p>Labels needed to reach 95% of the full-data F1 (${a.full_pool_macro_f1}):
-        ${Object.entries(a.labels_to_reach_target).map(([k, v]) => `${esc(k)} <b>${v ?? "not reached"}</b>`).join(" · ")}.</p>
-        <p>Mean F1 vs random: diverse uncertainty <b>${a.mean_gain_over_random >= 0 ? "+" : ""}${a.mean_gain_over_random}</b>,
-        pure uncertainty <b>${(a.mean_gain_pure_uncertainty_over_random ?? 0) >= 0 ? "+" : ""}${a.mean_gain_pure_uncertainty_over_random ?? "–"}</b>.</p>
-        ${a.warm_start_gain_over_random_after_switch != null ? `<p>After the switch at ${a.warm_start_labels} labels, warm start vs random: <b>${a.warm_start_gain_over_random_after_switch >= 0 ? "+" : ""}${a.warm_start_gain_over_random_after_switch}</b> F1.</p>` : ""}
-        <p class="muted">${esc(a.note || "")}. Every correction an operator makes is a label; ${esc(a.simulation)}; ${a.seeds} seeds, 95% bands.</p></div></div></div>`;
+    const block = (a) => {
+      const d = a.curves["uncertainty+diversity"], u = a.curves.uncertainty, r = a.curves.random, w = a.curves["warm start"];
+      const vs = (k) => { const x = a.final_f1?.[k]; return x == null ? "–" : x.toFixed(3); };
+      return `<div class="xp">${lineChart({ series: [
+          ...(w ? [{ name: `Random first ${a.warm_start_labels}, then least certain + diverse`, color: cssVar("--accent-2"), points: pts(w) }] : []),
+          ...(d ? [{ name: "Least certain, diverse calls", color: cssVar("--accent"), points: pts(d) }] : []),
+          { name: "Least certain calls only", color: cssVar("--high"), points: pts(u) },
+          { name: "Random calls", color: cssVar("--muted"), points: pts(r) }], xlabel: "operator labels", ylabel: "incident macro-F1" })}
+        <div class="xp-text"><p><b>${esc(a.pool_distribution || "")}</b> pool of ${a.pool} calls, scored on ${a.test_n} test calls.</p>
+          <p>Final macro-F1 after ${r.labels[r.labels.length - 1]} labels: warm start <b>${vs("warm start")}</b> · diverse uncertainty <b>${vs("uncertainty+diversity")}</b> ·
+          uncertainty only <b>${vs("uncertainty")}</b> · random <b>${vs("random")}</b> (full pool ${a.full_pool_macro_f1}).</p>
+          ${a.warm_start_gain_over_random_after_switch != null ? `<p>Warm start vs random after the switch: <b>${a.warm_start_gain_over_random_after_switch >= 0 ? "+" : ""}${a.warm_start_gain_over_random_after_switch}</b> F1 on average.</p>` : ""}
+        </div></div>`;
+    };
+    const order = ["skewed", "balanced"].filter((k) => rep[k]);
+    const blocks = order.length ? order.map((k) => block(rep[k])).join("") : block(rep);
+    html += `<div class="perf-group"><h3>Learning from operator corrections (active learning)</h3>${blocks}
+      <p class="muted" style="font-size:12.5px;max-width:900px">Every field an operator corrects is a training label. The question is which calls to ask about.
+      Operator corrections are simulated by revealing the gold label of each queried call; 3 seeds, 95% bands.
+      Pure uncertainty sampling suffers from sampling bias with a small seed set (it keeps picking odd, garbled calls); clustering the uncertain
+      candidates restores diversity, and a warm start of random labels gives the model an uncertainty estimate worth trusting.</p></div>`;
   } catch { /* not generated */ }
   try {
     const m = await api("/api/report/monitoring"), sh = m.setup.shift_at_call;

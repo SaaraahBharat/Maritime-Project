@@ -141,7 +141,17 @@ class Autopilot:
             cond = r["conditions"]
             near = fleet().near(inc["lat"], inc["lon"], 25)
         busy = {a for a, d in self.dispatches.items() if not d.get("released")}
-        p = planner.plan(report, inc["lat"], inc["lon"], assets(), busy, cond, near, search)
+        loc = inc.get("location") or {}
+        plausible = inc["lat"] is not None and loc.get("valid", True) and not any("outside" in f for f in loc.get("flags", []))
+        p = planner.plan(report, inc["lat"] if plausible else None, inc["lon"] if plausible else None, assets(), busy, cond, near, search)
+        if inc["lat"] is not None and not plausible:
+            p["headline"] = (report["fields"].get("vessel_name") or {}).get("value") or "Unknown vessel"
+            p["advice"] = "Heard position is outside the Indian search region: read the position back to the caller before sending units."
+        # a corrected position re-routes units already under way
+        for d in self.dispatches.values():
+            if d["incident_id"] == iid and not d.get("released") and plausible and d["to"] != [inc["lat"], inc["lon"]]:
+                d["to"] = [inc["lat"], inc["lon"]]
+                d["rerouted"] = True
         set_plan(iid, p)
         await self.emit({"type": "plan", "incident_id": iid, "plan": p})
 

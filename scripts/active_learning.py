@@ -94,12 +94,20 @@ def main() -> None:
     ap.add_argument("--batch", type=int, default=30)
     ap.add_argument("--rounds", type=int, default=16)
     ap.add_argument("--seeds", type=int, default=3)
+    ap.add_argument("--skewed", action="store_true",
+                    help="draw the pool with a realistic skew (mostly engine failures, few fires or man-overboard)")
     args = ap.parse_args()
 
     t0 = time.time()
     tx, ty = load(Path("data/synthetic/train.jsonl"))
     rng = np.random.default_rng(0)
-    idx = rng.choice(len(tx), size=min(args.pool, len(tx)), replace=False)
+    if args.skewed:  # real call logs are dominated by routine breakdowns
+        share = {"engine_failure": 0.40, "grounding": 0.15, "medical": 0.12, "flooding": 0.10, "collision": 0.08,
+                 "capsizing": 0.06, "fire": 0.05, "man_overboard": 0.04}
+        w = np.array([max(share[c] for c in ty[i]) for i in range(len(tx))])
+        idx = rng.choice(len(tx), size=min(args.pool, len(tx)), replace=False, p=w / w.sum())
+    else:
+        idx = rng.choice(len(tx), size=min(args.pool, len(tx)), replace=False)
     pool_x, pool_y = [tx[i] for i in idx], [ty[i] for i in idx]
     test_x, test_lab = load(Path("data/synthetic/test.jsonl"))
     mlb = MultiLabelBinarizer(classes=INCIDENT_CLASSES).fit([INCIDENT_CLASSES])
@@ -136,7 +144,12 @@ def main() -> None:
            "note": "pure uncertainty sampling suffers from sampling bias with a small seed set (it keeps picking odd, "
                    "garbled calls); clustering the uncertain candidates restores diversity",
            "seconds": round(time.time() - t0)}
-    Path("reports/active_learning.json").write_text(json.dumps(out, indent=1))
+    out["pool_distribution"] = "skewed (realistic call mix)" if args.skewed else "balanced (synthetic generator)"
+    path = Path("reports/active_learning.json")
+    report = json.loads(path.read_text()) if path.exists() else {}
+    report = report if "balanced" in report or "skewed" in report else {}
+    report["skewed" if args.skewed else "balanced"] = out
+    path.write_text(json.dumps(report, indent=1))
     print(json.dumps({k: v for k, v in out.items() if k != "curves"}, indent=1))
 
 

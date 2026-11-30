@@ -89,6 +89,16 @@ Things to point out:
 - A call located in another MRCC's region raises a handover alert to that MRCC.
 - Everything you click is in the audit log.
 
+## Search, monitoring and learning
+
+- After **Send**, units at a rescue reach the scene and start searching: the Watch map shows the
+  probability heatmap, the searched boxes (cyan) and the next box (red dashes). The card shows the
+  number of search legs and the probability of success. If a leg covers the casualty's true position,
+  the unit may find it (with probability POD) and an alert says so.
+- On an incident page, **Search next box** logs an unsuccessful search by the chosen unit type and
+  updates the map.
+- The **Models** page ends with the active-learning curves and the drift-detection charts.
+
 ## If something goes wrong
 
 - **No sound:** click anywhere on the page once (browsers block audio until you interact), or check the speaker icon in the top bar.

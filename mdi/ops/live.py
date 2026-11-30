@@ -157,7 +157,10 @@ async def replay_text(call: LiveCall, transcript: str, words_per_s: float = 2.6,
 class StreamingRecognizer:
     """Energy VAD + rolling-window Whisper: partial text while speaking, final at end of utterance."""
 
-    def __init__(self, language: str = "en", size: str = "small", final_size: str = "small"):
+    def __init__(self, language: str = "en", size: str = "small", final_size: str = "small", ptt: bool = False):
+        """ptt=True: push-to-talk radio, one transmission = one utterance (the end of the
+        transmission, not silence, closes it); background noise never fools the cut."""
+        self.ptt = ptt
         self.language, self.size, self.final_size = language, size, final_size
         self.buf = np.zeros(0, dtype=np.float32)
         self.silence_s = 0.0
@@ -174,14 +177,20 @@ class StreamingRecognizer:
         the record, and English, which carries the numbers and names and translates the rest.
         """
         if self.language != "en":
-            from mdi.ops.languages import whisper_code
-            from mdi.speech import transcribe
+            text, native = self._two_pass(audio)
+            return _drop_hallucination(text), (native and _drop_hallucination(native)) or native
+        return _drop_hallucination(self._asr(audio, self.final_size)), None
 
-            wc = whisper_code(self.language)
-            native = transcribe(audio, wc, size=self.final_size, prompt=None, fast=True)["text"] if wc else None
-            english = transcribe(audio, "en", size=self.final_size, prompt=None, guard=True)["text"]
-            return english, native
-        return self._asr(audio, self.final_size), None
+    def _two_pass(self, audio: np.ndarray) -> tuple[str, str | None]:
+        from mdi.ops.languages import whisper_code
+        from mdi.speech import transcribe
+
+        wc = whisper_code(self.language)
+        native = transcribe(audio, wc, size=self.final_size, prompt=None, fast=True)["text"] if wc else None
+        english = transcribe(audio, "en", size=self.final_size, prompt=None, guard=True)["text"]
+        if not _drop_hallucination(english):  # the guard can suppress deliberate repeats ("Affirmative, affirmative")
+            english = transcribe(audio, "en", size=self.final_size, prompt=None)["text"]
+        return english, native
 
     def _asr(self, audio: np.ndarray, size: str) -> str:
         from mdi.speech import transcribe
@@ -207,7 +216,7 @@ class StreamingRecognizer:
             self.since_partial += dur
         self.silence_s = 0.0 if speech else self.silence_s + dur
         buf_s = len(self.buf) / SR
-        if len(self.buf) and (self.silence_s >= END_SILENCE_S or buf_s >= MAX_UTTERANCE_S):
+        if not self.ptt and len(self.buf) and (self.silence_s >= END_SILENCE_S or buf_s >= MAX_UTTERANCE_S):
             jobs.append(("final", buf_s))
         elif speech and self.since_partial >= PARTIAL_EVERY_S:
             jobs.append(("partial", buf_s))
@@ -275,7 +284,17 @@ async def replay_audio(call: LiveCall, turns: list[dict], root, speed: float = 1
             await asyncio.sleep(sf.info(str(root / t["wav"])).duration / speed)
             await call.final(t["speaker"], t["text"])
             continue
-        rec = StreamingRecognizer(t.get("lang", call.language))
+        rec = StreamingRecognizer(t.get("lang", call.language), ptt=True)
         await stream_frames(call, _file_frames(str(root / t["wav"]), call, speed, loss, jitter_ms, delay_ms, rng),
                             t["speaker"], rec)
     return await call.done()
+
+
+# Whisper's well-known outputs on noise or silence (subtitle artefacts of its training data)
+_HALLUCINATIONS = {"thank you", "thank you.", "thanks for watching", "thanks for watching!", "you", "bye", "bye.",
+                   "subscribe", "please subscribe", "thank you very much", "okay.", "ok."}
+
+
+def _drop_hallucination(text: str) -> str:
+    t = (text or "").strip()
+    return "" if t.lower().strip(" .!") in {h.strip(" .!") for h in _HALLUCINATIONS} else t

@@ -43,6 +43,21 @@ lacks, use the English pass only. A confirmed MRCC read-back of position, person
 nature of distress overrides misheard caller audio. Each zone lists its usual languages and the
 SAR plan suggests an interpreter.
 
+**Bayesian search planning** (`mdi/ops/search.py`). The drift cloud becomes a prior probability
+map; each unsuccessful search leg lowers the probability in the searched box by the probability of
+detection, POD = 1 - exp(-W/S) (sweep width over track spacing, by unit and object), and Bayes' rule
+renormalises the rest. The next box is the one that adds the most probability of success, and the
+cumulative probability of success is tracked. Units on scene fly legs automatically on the Watch screen.
+
+**Model monitoring** (`scripts/monitoring_demo.py`, `mdi/ops/monitoring.py`). Label-free drift
+detection on field confidence, incident confidence and missing fields: population stability index,
+Kolmogorov-Smirnov test and a one-sided CUSUM. When the stream switches to a noisier radio site, CUSUM
+raises the alarm a few calls later with no false alarm before the switch.
+
+**Active learning from operator corrections** (`scripts/active_learning.py`). Which calls should an
+operator label first? Uncertainty, uncertainty + diversity, warm-start and random sampling are compared
+with seeds and 95% bands, on the balanced synthetic pool and on a realistically skewed call mix.
+
 **Alerts.** Rules map each incident to INFO / WARNING / URGENT / DISTRESS (`mdi/ops/alerts.py`).
 DISTRESS shows a banner with a chime; an unacknowledged URGENT or DISTRESS alert
 escalates to the supervisor after 60 s and the regional commander after 180 s.
@@ -61,6 +76,8 @@ positions are flagged. `tests/test_safety.py` holds the critical-call regression
 
 ```bash
 .venv/Scripts/python scripts/evaluate_safety.py                     # triage with and without the safety layer
+.venv/Scripts/python scripts/monitoring_demo.py                     # drift detection experiment (PSI, KS, CUSUM)
+.venv/Scripts/python scripts/active_learning.py --skewed            # active learning on a realistic call mix
 .venv/Scripts/python scripts/test_realtime.py --calls 5 --concurrency 5             # live-call latency (server running)
 .venv/Scripts/python scripts/test_realtime.py --calls 1 --mode audio --loss 0.1 --jitter-ms 80 --delay-ms 500
 ```
