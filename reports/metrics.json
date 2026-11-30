@@ -152,7 +152,7 @@
     "position_median_err_nm_decimal": 0.0,
     "position_median_err_nm_dms": 0.006004046073322607,
     "position_median_err_nm_ddm": 0.04006932735833288,
-    "incident_macro_f1": 0.8868584873288186,
+    "incident_macro_f1": 0.8875483609442896,
     "missing_info": {
       "vessel_name": {
         "support": 17,
@@ -166,7 +166,7 @@
       },
       "incident_types": {
         "support": 23,
-        "precision": 0.13513513513513514,
+        "precision": 0.13333333333333333,
         "recall": 0.8695652173913043
       },
       "pob": {
@@ -189,25 +189,25 @@
       "pob_exact": 0.9797297297297297,
       "position_recovered": 1.0,
       "position_correct": 1.0,
-      "incident_macro_f1": 0.9084821829276281
+      "incident_macro_f1": 0.8977937062750487
     },
     {
       "corruption_rate": 0.05,
       "measured_wer": 0.05862430449157326,
       "vessel_exact": 0.8639455782312925,
       "pob_exact": 0.9054054054054054,
-      "position_recovered": 0.7138047138047138,
+      "position_recovered": 0.7104377104377104,
       "position_correct": 0.622895622895623,
-      "incident_macro_f1": 0.9006764324463815
+      "incident_macro_f1": 0.8890332803161751
     },
     {
       "corruption_rate": 0.1,
       "measured_wer": 0.11878074348842835,
       "vessel_exact": 0.7959183673469388,
       "pob_exact": 0.8716216216216216,
-      "position_recovered": 0.45791245791245794,
+      "position_recovered": 0.45454545454545453,
       "position_correct": 0.3872053872053872,
-      "incident_macro_f1": 0.8799728603970713
+      "incident_macro_f1": 0.8793420665640455
     },
     {
       "corruption_rate": 0.2,
@@ -216,7 +216,7 @@
       "pob_exact": 0.7398648648648649,
       "position_recovered": 0.21548821548821548,
       "position_correct": 0.16498316498316498,
-      "incident_macro_f1": 0.8714444599342962
+      "incident_macro_f1": 0.8577156688861336
     },
     {
       "corruption_rate": 0.3,
@@ -225,7 +225,7 @@
       "pob_exact": 0.6317567567567568,
       "position_recovered": 0.1414141414141414,
       "position_correct": 0.09764309764309764,
-      "incident_macro_f1": 0.8481339377968267
+      "incident_macro_f1": 0.8307299349932411
     }
   ]
 }

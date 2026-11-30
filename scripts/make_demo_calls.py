@@ -85,7 +85,7 @@ CALLS = [
                     ("hi", "बोट पर"), ("en", "nine"), ("hi", "लोग हैं. मेडिकल इवैक्युएशन चाहिए,"), ("en", "over.")]),
         ("MRCC", "Jal Lakshmi, this is MRSC Visakhapatnam. I read your position one seven degrees three zero minutes north, "
                  "zero eight three degrees four five minutes east, one crew with chest pain, medical evacuation requested, nine persons on board. Confirm. Is the patient conscious? Over."),
-        ("CALLER", [("en", "Affirmative."), ("hi", "वह होश में है, लेकिन दर्द बढ़ रहा है,"), ("en", "over.")]),
+        ("CALLER", [("en", "Affirmative, affirmative."), ("hi", "हाँ, वह होश में है, लेकिन दर्द बढ़ रहा है,"), ("en", "over.")]),
     ], "gold": {"vessel": "Jal Lakshmi", "pob": 9, "incident_types": ["medical"], "lat": 17.5, "lon": 83.75, "severity": 2}},
     {"id": "demo-06", "caller": "merchant", "turns": [
         ("CALLER", "Mayday, mayday, mayday. This is cargo ship Coral Star, Coral Star. [p] We have collided with fishing boat "

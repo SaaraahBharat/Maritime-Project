@@ -69,12 +69,19 @@ Unit travel is sped up 60× so a 30-minute transit takes 30 seconds.
 
 | Call | What happens | Plan you should see |
 |---|---|---|
-| Sagar Rani | Fishing boat capsizing, 12 people, off Chennai | Rescue boat, helicopter, patrol ship; alert nearby ships |
+| Sagar Rani (Tamil) | Fishing boat capsizing, 12 people, off Chennai | Rescue boat, helicopter, patrol ship; alert nearby ships |
 | Ocean Pearl | Engine-room fire, 22 people, two with burns, off Mumbai | Fire-fighting ship and rescue boat; CRITICAL (fire with injuries) |
-| Matsya Devi | Engine failure, drifting, 6 people, off Kochi | One tow boat; LOW |
+| Matsya Devi (Malayalam) | Engine failure, drifting, 6 people, off Kochi | One tow boat; LOW |
 | Blue Heron | Man overboard from a yacht, off Goa | Helicopter and rescue boat |
-| Jal Lakshmi | Medical emergency, chest pain, off Visakhapatnam | Medical evacuation |
+| Jal Lakshmi (Hindi) | Medical emergency, chest pain, off Visakhapatnam | Medical evacuation |
 | Coral Star | Collision, the fishing boat sinking, 7 crew in the water | Patrol ship, rescue boats, helicopter; CRITICAL |
+
+Indian-language calls are code-mixed, as real fishermen speak: native language with English
+radio words and numbers. Each caller turn is recognised twice: in the caller's language (shown on
+the card and kept with the incident) and in English (used for extraction). The MRCC read-back of
+position, persons on board and nature of distress is accepted unless the caller objects, which
+corrects what the radio audio garbled. Indian-language turns take about 1.5-3x their length to
+transcribe on a CPU, so their cards fill in a little after the caller stops.
 
 Things to point out:
 - Severity never drops below what the distress words demand (the safety layer).

@@ -36,6 +36,13 @@ demo account from `data/seed_users.json`; accounts are scoped to a search-and-re
 
 Advanced views (Live call, Calls, Audit) sit behind **More**. The console works offline: the map library, coastline and fonts are local.
 
+**Coastal languages.** Live calls in Hindi, Gujarati, Marathi, Konkani, Kannada, Malayalam, Tamil,
+Telugu, Odia and Bengali (`mdi/ops/languages.py`). Code-mixed caller speech gets two ASR passes:
+the caller's language for the record and English for extraction; Konkani and Odia, which Whisper
+lacks, use the English pass only. A confirmed MRCC read-back of position, persons on board and
+nature of distress overrides misheard caller audio. Each zone lists its usual languages and the
+SAR plan suggests an interpreter.
+
 **Alerts.** Rules map each incident to INFO / WARNING / URGENT / DISTRESS (`mdi/ops/alerts.py`).
 DISTRESS shows a banner with a chime; an unacknowledged URGENT or DISTRESS alert
 escalates to the supervisor after 60 s and the regional commander after 180 s.

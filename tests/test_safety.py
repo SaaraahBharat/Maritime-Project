@@ -115,3 +115,11 @@ def test_collision_keeps_both_vessels(pipe):
                        "Lakshmi is sinking, six crew in the water, we have twenty two on board")
     names = {p["name"].lower() for p in rep.parties}
     assert {"sagar", "lakshmi"} <= names and rep.severity == 4
+
+
+def test_readback_accepted_unless_caller_objects():
+    rb = "MRCC: Sea Hawk, I read your position one three degrees one five minutes north, zero eight zero degrees three zero minutes east, twelve persons on board. Confirm.\n"
+    assert safety.confirmed_readback(rb + "CALLER: Affirmative") is not None
+    assert safety.confirmed_pob(rb + "CALLER: please hurry") == 12  # answered without objecting
+    assert safety.confirmed_readback(rb + "CALLER: Negative, correction") is None
+    assert safety.confirmed_readback(rb) is None  # no reply yet

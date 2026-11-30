@@ -136,7 +136,8 @@ def load_audio(path: str, sr: int = 16000) -> np.ndarray:
 
 
 def transcribe(audio: np.ndarray | str, lang: Language | str | None = None, size: str = "small",
-               prompt: str | None = DOMAIN_PROMPT, indic: bool = False, fast: bool = False) -> dict:
+               prompt: str | None = DOMAIN_PROMPT, indic: bool = False, fast: bool = False,
+               guard: bool = False) -> dict:
     """Returns text, detected language, and a mean word probability as ASR confidence.
 
     indic=True routes Hindi/Tamil/Malayalam to the fine-tuned INDIC_WHISPER checkpoint (needs `lang`).
@@ -149,7 +150,7 @@ def transcribe(audio: np.ndarray | str, lang: Language | str | None = None, size
     segs, info = _whisper(size).transcribe(
         audio, language=language_code, vad_filter=True, word_timestamps=True, beam_size=1 if fast else 5,
         initial_prompt=prompt, condition_on_previous_text=False,  # limits repetition loops
-        no_repeat_ngram_size=3 if fast else 0, repetition_penalty=1.15 if fast else 1.0,
+        no_repeat_ngram_size=3 if (fast or guard) else 0, repetition_penalty=1.15 if (fast or guard) else 1.0,
     )
     segs = list(segs)
     probs = [w.probability for s in segs for w in (s.words or [])]

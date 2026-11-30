@@ -179,7 +179,7 @@ class StreamingRecognizer:
 
             wc = whisper_code(self.language)
             native = transcribe(audio, wc, size=self.final_size, prompt=None, fast=True)["text"] if wc else None
-            english = transcribe(audio, "en", size=self.final_size, prompt=None)["text"]
+            english = transcribe(audio, "en", size=self.final_size, prompt=None, guard=True)["text"]
             return english, native
         return self._asr(audio, self.final_size), None
 

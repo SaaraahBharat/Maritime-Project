@@ -197,6 +197,16 @@ def position_warnings(lat: float, lon: float) -> list[str]:
 _AFFIRM = re.compile(r"\b(?:affirmative|affirm|correct|that is right|yes|roger)\b|ஆமாம்|சரி|हाँ|हां|सही|അതെ|ശരി", re.I)
 
 
+_OBJECT = re.compile(r"\b(?:negative|no|not|correction|wrong|incorrect|say again)\b|नहीं|இல்லை|ഇല്ല", re.I)
+
+
+def _accepted(next_lines: list[str]) -> bool:
+    """A read-back stands if the caller affirms it, or answers without objecting (radio practice:
+    an uncorrected read-back is accepted). No caller reply yet means not confirmed."""
+    reply = next((l for l in next_lines if l.startswith("CALLER:")), None)
+    return bool(reply) and (bool(_AFFIRM.search(reply)) or not _OBJECT.search(reply))
+
+
 def confirmed_readback(transcript: str):
     """Radio procedure: the MRCC reads the position back and the caller confirms.
 
@@ -210,7 +220,7 @@ def confirmed_readback(transcript: str):
         if not line.startswith("MRCC:"):
             continue
         p = parse_position(line[5:])
-        if p and any(l.startswith("CALLER:") and _AFFIRM.search(l) for l in lines[i + 1:i + 3]):
+        if p and _accepted(lines[i + 1:i + 3]):
             return p, line[5:].strip()[:90]
     return None
 
@@ -218,8 +228,7 @@ def confirmed_readback(transcript: str):
 def confirmed_readback_lines(transcript: str) -> list[str]:
     """MRCC lines that the caller explicitly confirmed on the next turn."""
     lines = transcript.splitlines()
-    return [l[5:].strip() for i, l in enumerate(lines) if l.startswith("MRCC:")
-            and any(n.startswith("CALLER:") and _AFFIRM.search(n) for n in lines[i + 1:i + 3])]
+    return [l[5:].strip() for i, l in enumerate(lines) if l.startswith("MRCC:") and _accepted(lines[i + 1:i + 3])]
 
 
 def confirmed_pob(transcript: str) -> int | None:
@@ -229,7 +238,7 @@ def confirmed_pob(transcript: str) -> int | None:
     lines = transcript.splitlines()
     for i, line in enumerate(lines):
         m = re.search(r"([\w\s-]{2,40}?)\s+persons? on board", line, re.I) if line.startswith("MRCC:") else None
-        if m and any(l.startswith("CALLER:") and _AFFIRM.search(l) for l in lines[i + 1:i + 3]):
+        if m and _accepted(lines[i + 1:i + 3]):
             n = parse_count(" ".join(m.group(1).split()[-3:]))
             if n:
                 return n

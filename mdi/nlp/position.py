@@ -96,6 +96,14 @@ def _sign(v: float, hemi: str) -> float:
 
 
 def parse_position(text: str) -> ParsedPosition | None:
+    """Parse a position; impossible coordinates (|lat| > 90, |lon| > 180) are rejected, not returned."""
+    p = _parse_position(text)
+    if p is None or abs(p.lat) > 90 or abs(p.lon) > 180:
+        return None
+    return p
+
+
+def _parse_position(text: str) -> ParsedPosition | None:
     m = _WRITTEN_DDM.search(text)
     if m:
         lat = _sign(float(m[1]) + float(m[2] or 0) / 60, m[3].lower())
