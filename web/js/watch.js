@@ -44,7 +44,10 @@ function renderCard(c) {
     el.querySelector(".whead").textContent = `${vessel} · ${what}${pob ? ` · ${pob} people` : ""}`;
     el.querySelector(".wsub").textContent = f.position ? `${fmtPos(f.position.value)}${c.zone ? " · " + c.zone : ""}` : "Position not heard yet";
   }
-  el.querySelector(".wtx").innerHTML = c.lines.slice(-2).map((l) => `<p class="${l.partial ? "partial" : ""}"><span>${l.speaker === "CALLER" ? "Caller" : "MRCC"}</span>${esc(l.text)}</p>`).join("");
+  const LANG = LANG_NAME;
+  el.querySelector(".wtx").innerHTML = c.lines.slice(-2).map((l) => l.native
+    ? `<p><span>Caller · ${LANG[l.lang] || l.lang}</span>${esc(l.native)}</p><p class="tr"><span>English</span>${esc(l.text)}</p>`
+    : `<p class="${l.partial ? "partial" : ""}"><span>${l.speaker === "CALLER" ? "Caller" : "MRCC"}</span>${esc(l.text)}</p>`).join("");
   const p = c.plan;
   const states = { incoming: "Incoming call", analysed: "Plan ready", assigned: "Help on the way", on_scene: "On scene", hold: "On hold", closed: "Resolved" };
   el.querySelector(".wstate").textContent = states[c.status] || c.status;
@@ -81,7 +84,7 @@ function onAutocall(ev) {
   if (e.type === "partial" || e.type === "final") {
     const last = c.lines[c.lines.length - 1];
     if (last && last.partial && last.speaker === e.speaker) c.lines.pop();
-    c.lines.push({ speaker: e.speaker, text: e.text, partial: e.type === "partial" });
+    c.lines.push({ speaker: e.speaker, text: e.text, native: e.native, lang: e.language, partial: e.type === "partial" });
   }
   if (e.type === "report") {
     c.report = e.report; c.incident = e.incident_id; c.zone = e.zone;

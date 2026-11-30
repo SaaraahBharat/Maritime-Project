@@ -99,6 +99,11 @@
       <div class="live-controls card">
         <div class="seg" id="live-source"><button data-v="replay" class="on">Recorded call</button><button data-v="mic">Microphone</button></div>
         <select id="live-call"></select>
+        <select id="live-lang" title="Caller language (microphone)" hidden>
+          <option value="en">English</option><option value="hi">Hindi</option><option value="gu">Gujarati</option>
+          <option value="mr">Marathi</option><option value="kok">Konkani</option><option value="kn">Kannada</option>
+          <option value="ml">Malayalam</option><option value="ta">Tamil</option><option value="te">Telugu</option>
+          <option value="or">Odia</option><option value="bn">Bengali</option></select>
         <div class="seg" id="live-mode"><button data-v="audio" class="on">Audio + ASR</button><button data-v="text">Transcript</button></div>
         <label class="mini">Speed <select id="live-speed"><option selected>1</option><option>2</option><option>4</option></select>×</label>
         <details class="faults"><summary>Network faults</summary>

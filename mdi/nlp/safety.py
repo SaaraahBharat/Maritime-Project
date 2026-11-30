@@ -194,7 +194,7 @@ def position_warnings(lat: float, lon: float) -> list[str]:
 
 
 # --- read-back confirmation ------------------------------------------------------------
-_AFFIRM = re.compile(r"\b(?:affirmative|affirm|correct|that is right|yes|roger)\b", re.I)
+_AFFIRM = re.compile(r"\b(?:affirmative|affirm|correct|that is right|yes|roger)\b|ஆமாம்|சரி|हाँ|हां|सही|അതെ|ശരി", re.I)
 
 
 def confirmed_readback(transcript: str):
@@ -212,4 +212,25 @@ def confirmed_readback(transcript: str):
         p = parse_position(line[5:])
         if p and any(l.startswith("CALLER:") and _AFFIRM.search(l) for l in lines[i + 1:i + 3]):
             return p, line[5:].strip()[:90]
+    return None
+
+
+def confirmed_readback_lines(transcript: str) -> list[str]:
+    """MRCC lines that the caller explicitly confirmed on the next turn."""
+    lines = transcript.splitlines()
+    return [l[5:].strip() for i, l in enumerate(lines) if l.startswith("MRCC:")
+            and any(n.startswith("CALLER:") and _AFFIRM.search(n) for n in lines[i + 1:i + 3])]
+
+
+def confirmed_pob(transcript: str) -> int | None:
+    """Persons on board read back by the MRCC ("twelve persons on board. Confirm") and affirmed."""
+    from mdi.nlp.position import parse_count
+
+    lines = transcript.splitlines()
+    for i, line in enumerate(lines):
+        m = re.search(r"([\w\s-]{2,40}?)\s+persons? on board", line, re.I) if line.startswith("MRCC:") else None
+        if m and any(l.startswith("CALLER:") and _AFFIRM.search(l) for l in lines[i + 1:i + 3]):
+            n = parse_count(" ".join(m.group(1).split()[-3:]))
+            if n:
+                return n
     return None

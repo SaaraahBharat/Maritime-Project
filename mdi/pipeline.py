@@ -193,6 +193,10 @@ class Pipeline:
             pv = rep.fields["position"].value
             rep.warnings += safety.position_warnings(pv["lat"], pv["lon"])
 
+        rb_pob = safety.confirmed_pob(transcript)
+        if rb_pob:  # MRCC read back the number of people and the caller confirmed it
+            by["POB"] = [{"text": str(rb_pob), "confidence": 0.95, "start": 0, "end": 0}]
+            rep.safety_notes.append("persons on board confirmed by MRCC read-back")
         pobs = [(parse_count(e["text"]), e) for e in by.get("POB", [])]
         pobs = [(v, e) for v, e in pobs if v]
         if not pobs:
@@ -206,7 +210,8 @@ class Pipeline:
             if len(distinct) > 1:
                 rep.contradictions.append(f"persons on board reported as {', '.join(map(str, distinct))}")
 
-        text = safety.strip_negated(caller) or "no information"
+        confirmed = " ".join(safety.confirmed_readback_lines(transcript))
+        text = safety.strip_negated(caller + (" " + confirmed if confirmed else "")) or "no information"
         removed = " ".join(w for w in caller.split() if w not in set(text.split()))
         if safety.HIGH_TERMS.search(removed) or safety.CRITICAL_TERMS.search(removed):
             rep.safety_notes.append(f"negated or resolved hazard ignored: '{removed[:60].strip()}'")

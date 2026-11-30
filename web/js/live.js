@@ -76,7 +76,7 @@ async function startLive() {
   const m = { first_text: null, position: null, alert: null, flips: 0 };
   liveMetrics(m);
   const q = new URLSearchParams({ speed: $("#live-speed").value, loss: $("#f-loss").value, jitter_ms: $("#f-jit").value, delay_ms: $("#f-del").value });
-  if (L.src === "mic") { q.set("mode", "mic"); q.set("language", "en"); }
+  if (L.src === "mic") { q.set("mode", "mic"); q.set("language", $("#live-lang").value); }
   else { q.set("mode", L.mode); q.set("call_id", $("#live-call").value); }
   const proto = location.protocol === "https:" ? "wss" : "ws";
   const ws = new WebSocket(`${proto}://${location.host}/ws/live?${q}`);
@@ -115,7 +115,7 @@ VIEWS.live = {
     const calls = await api("/api/calls?audio_only=true&limit=80");
     $("#live-call").innerHTML = calls.map((c) => `<option value="${c.id}">${c.language.toUpperCase()} · ${esc(c.vessel)} · ${c.call_type}${c.has_audio ? " · audio" : ""}</option>`).join("");
     const seg = (id, key) => ($(id).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $$(id + " button").forEach((x) => x.classList.toggle("on", x === b)); L[key] = b.dataset.v;
-      $("#live-call").disabled = L.src === "mic"; });
+      $("#live-call").hidden = L.src === "mic"; $("#live-lang").hidden = L.src !== "mic"; });
     seg("#live-source", "src"); seg("#live-mode", "mode");
     const bind = (id, out, f) => ($(id).oninput = () => ($(out).textContent = f($(id).value)));
     bind("#f-loss", "#f-loss-v", (v) => Math.round(v * 100) + "%"); bind("#f-jit", "#f-jit-v", (v) => v + " ms"); bind("#f-del", "#f-del-v", (v) => v + " ms");

@@ -174,3 +174,13 @@ def test_planner_grounds_helicopters_in_high_wind():
     rep["fields"]["incident_types"] = {"value": ["man_overboard"], "confidence": 1.0}
     p = planner.plan(rep, 15.33, 73.42, engine.coast_guard_assets(), set(), {"wind_kn": 55})
     assert all(u["kind"] != "helicopter" for u in p["units"]) and p["notes"]
+
+
+def test_every_coastal_zone_has_languages_with_translation():
+    from mdi.ops import languages, zones
+
+    for name, *_ in zones.ZONES:
+        langs = languages.expected(name)
+        assert langs, name
+        assert all(languages.nllb_code(c) for c in langs)
+    assert {"gu", "mr", "kok", "kn", "ml", "ta", "te", "or", "bn"} <= set(languages.LANGUAGES)

@@ -64,7 +64,7 @@ def _row_to_incident(r: dict) -> dict:
 
 
 def upsert(report: dict, transcript: str, user: str, incident_id: str | None = None, source: str = "console",
-           raise_alerts: bool = True) -> dict:
+           raise_alerts: bool = True, extra: dict | None = None) -> dict:
     """Store the latest snapshot of an incident and fire the alert rules."""
     now = time.time()
     f = report.get("fields", {})
@@ -92,8 +92,9 @@ def upsert(report: dict, transcript: str, user: str, incident_id: str | None = N
     existing = store.rows("SELECT * FROM incidents WHERE id=?", (iid,))
     region = loc.get("region") or (existing[0]["region"] if existing else None) or "hq"
     prev_calls = (_row_to_incident(existing[0]).get("calls") or 1) if existing else 0
+    extra = extra or {}
     data = {"report": report, "transcript": transcript, "location": loc, "source": source,
-            "calls": prev_calls + 1 if merged_from_repeat or not existing else prev_calls}
+            "calls": prev_calls + 1 if merged_from_repeat or not existing else prev_calls, **extra}
     if existing:
         prev = _row_to_incident(existing[0])
         for keep in ("plan",):  # computed by the planner, not by extraction: survive re-extraction

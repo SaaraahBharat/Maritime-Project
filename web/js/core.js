@@ -9,6 +9,8 @@ const SEV_BY_LEVEL = { 1: "LOW", 2: "MODERATE", 3: "HIGH", 4: "CRITICAL" };
 const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const sevColor = (s) => cssVar("--" + String(s || "unknown").toLowerCase());
 const REGION_NAME = { west: "MRCC Mumbai · Western region", east: "MRCC Chennai · Eastern region", andaman: "MRCC Port Blair · Andaman & Nicobar", hq: "Coast Guard HQ · all regions" };
+const LANG_NAME = { en: "English", hi: "Hindi", gu: "Gujarati", mr: "Marathi", kok: "Konkani", kn: "Kannada",
+  ml: "Malayalam", ta: "Tamil", te: "Telugu", or: "Odia", bn: "Bengali" };
 const FIELD_LABEL = { vessel_name: "Vessel", position: "Position", pob: "Persons on board", incident_types: "Nature of distress",
   mmsi: "MMSI", vessel_type: "Vessel type", relayed_by: "Relayed by" };
 

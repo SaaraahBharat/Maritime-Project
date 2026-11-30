@@ -43,8 +43,9 @@ def sheet() -> None:
         g = call["gold"]
         lines += [f"## {call['id']}: {g['vessel']} ({', '.join(t.replace('_', ' ') for t in g['incident_types'])})", ""]
         for i, (spk, text) in enumerate(call["turns"]):
-            clean = text.replace("[p] ", "").replace("[p]", "")
-            who = "Caller" if spk == "CALLER" else "MRCC officer"
+            clean = " ".join(t for _, t in text) if isinstance(text, list) else text.replace("[p] ", "").replace("[p]", "")
+            who = ("Caller (" + {"hi": "Hindi", "ta": "Tamil", "ml": "Malayalam"}.get(call.get("lang"), "English") + ")"
+                   if spk == "CALLER" else "MRCC officer (English)")
             lines.append(f"- `{call['id']}_t{i:02d}` **{who}:** {clean}")
         lines.append("")
     Path("docs/RECORDING_SCRIPT.md").write_text("\n".join(lines), encoding="utf-8")
@@ -95,11 +96,12 @@ def main() -> None:
                 kept += 1
             else:
                 raise SystemExit(f"no recording and no synthetic audio for {stem}: run make_demo_calls.py first")
-            clean = text.replace("[p] ", "").replace("[p]", "")
-            turns.append({"speaker": spk, "lang": "en", "text": clean, "wav": str(wav), "recorded": bool(src)})
+            clean = " ".join(t for _, t in text) if isinstance(text, list) else text.replace("[p] ", "").replace("[p]", "")
+            lang = call.get("lang", "en") if spk == "CALLER" else "en"
+            turns.append({"speaker": spk, "lang": lang, "text": clean, "wav": str(wav), "recorded": bool(src)})
             full += [y, np.zeros(int(0.6 * SR), np.float32)]
         sf.write(OUT / f"{call['id']}.wav", np.concatenate(full), SR)
-        manifest.append({**old.get(call["id"], {}), "id": call["id"], "language": "en", "style": "demo",
+        manifest.append({**old.get(call["id"], {}), "id": call["id"], "language": call.get("lang", "en"), "style": "demo",
                          "call_snr_db": 18.0, "wav": str(OUT / f"{call['id']}.wav"), "turns": turns})
     manifest_path.write_text("\n".join(json.dumps(m) for m in manifest) + "\n", encoding="utf-8")
     print(f"{used} recorded turns imported, {kept} synthetic turns kept -> {OUT}")

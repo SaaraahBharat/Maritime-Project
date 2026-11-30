@@ -103,7 +103,8 @@ async function openIncident(id) {
           ${factsHtml(rep, editable)}${notesHtml(rep, d.location)}</div>
         ${parties.length > 1 ? `<div class="card"><div class="card-head"><h3>Vessels involved</h3></div><div class="rows">${parties.map((p) =>
           `<div class="row"><span class="grow"><b>${esc(p.name)}</b><br><small>${esc(p.role)}</small></span><small>${p.pob ? p.pob + " persons" : "persons unknown"}</small></div>`).join("")}</div></div>` : ""}
-        <details class="card secondary" open><summary>Transcript</summary><div class="transcript">${highlight(d.transcript, rep.entities || [])}</div></details>
+        ${d.native_transcript ? `<details class="card secondary" open><summary>Caller's own words · ${esc(LANG_NAME[d.language] || d.language)}</summary><div class="transcript">${highlight(d.native_transcript, [])}</div></details>` : ""}
+        <details class="card secondary" open><summary>${d.native_transcript ? "English (used for extraction)" : "Transcript"}</summary><div class="transcript">${highlight(d.transcript, rep.entities || [])}</div></details>
       </div>
       <div>
 ${d.plan?.sar ? `<div class="card"><div class="card-head"><h3>SAR action plan</h3><span class="muted" style="font-size:12px">${esc(d.plan.summary || "")}</span></div>${sarHtml(d.plan.sar)}</div>` : ""}

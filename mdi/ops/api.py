@@ -66,6 +66,13 @@ def get_zones() -> dict:
     return zones.geojson()
 
 
+@router.get("/api/languages")
+def languages() -> list[dict]:
+    from mdi.ops.languages import catalogue
+
+    return catalogue()
+
+
 @router.get("/api/zones/locate")
 def locate(lat: float, lon: float) -> dict:
     return zones.locate(lat, lon)

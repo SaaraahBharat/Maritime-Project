@@ -43,13 +43,15 @@ STYLE = {
 }
 
 CALLS = [
-    {"id": "demo-01", "caller": "fisher", "turns": [
-        ("CALLER", "Mayday, mayday, mayday! [p] This is fishing boat Sagar Rani, Sagar Rani. [p] Our boat is capsizing, "
-                   "water is coming in very fast! [p] Position one three degrees one five minutes north, [p] zero eight zero "
-                   "degrees three zero minutes east. [p] Twelve persons on board. Please send help, over!"),
+    {"id": "demo-01", "caller": "fisher", "lang": "ta", "turns": [
+        ("CALLER", [("en", "Mayday, mayday, mayday!"), ("ta", "இது"), ("en", "fishing boat Sagar Rani, Sagar Rani."),
+                    ("ta", "எங்கள் படகு கவிழ்கிறது, தண்ணீர் வேகமாக உள்ளே வருகிறது!"),
+                    ("en", "Position one three degrees one five minutes north, zero eight zero degrees three zero minutes east."),
+                    ("ta", "படகில்"), ("en", "twelve"), ("ta", "பேர் இருக்கிறோம். உடனே உதவி அனுப்புங்கள்,"), ("en", "over!")]),
         ("MRCC", "Sagar Rani, this is MRCC Chennai. Received mayday. I read your position one three degrees one five minutes north, "
-                 "zero eight zero degrees three zero minutes east, twelve persons on board. Confirm, over."),
-        ("CALLER", "Affirmative, affirmative! [p] Some have life jackets, not all. [p] Boat is going over, please hurry, over!"),
+                 "zero eight zero degrees three zero minutes east, boat capsizing, twelve persons on board. Confirm, over."),
+        ("CALLER", [("en", "Affirmative, affirmative!"),
+                    ("ta", "சிலருக்கு மட்டும் லைஃப் ஜாக்கெட் இருக்கிறது. படகு கவிழ்கிறது, சீக்கிரம் வாருங்கள்,"), ("en", "over!")]),
     ], "gold": {"vessel": "Sagar Rani", "pob": 12, "incident_types": ["capsizing"], "lat": 13.25, "lon": 80.5, "severity": 4}},
     {"id": "demo-02", "caller": "merchant", "turns": [
         ("CALLER", "Mayday, mayday, mayday. This is motor vessel Ocean Pearl, Ocean Pearl. [p] We have a fire in the engine room. "
@@ -59,13 +61,14 @@ CALLS = [
                  "zero seven two degrees one two minutes east. Confirm, and is anyone injured? Over."),
         ("CALLER", "Affirmative. [p] Two crew have burns. [p] The fire is spreading to the accommodation. We are preparing the lifeboats. Over."),
     ], "gold": {"vessel": "Ocean Pearl", "pob": 22, "incident_types": ["fire", "medical"], "lat": 18.9, "lon": 72.2, "severity": 4}},
-    {"id": "demo-03", "caller": "fisher", "turns": [
-        ("CALLER", "Pan pan, pan pan, pan pan. This is fishing boat Matsya Devi, Matsya Devi. [p] Our engine has failed, "
-                   "we are drifting. [p] Position zero nine degrees four five minutes north, zero seven five degrees five zero "
-                   "minutes east. [p] Six persons on board, no injuries. Over."),
+    {"id": "demo-03", "caller": "fisher", "lang": "ml", "turns": [
+        ("CALLER", [("en", "Pan pan, pan pan, pan pan."), ("ml", "ഇത്"), ("en", "fishing boat Matsya Devi, Matsya Devi."),
+                    ("ml", "ഞങ്ങളുടെ എഞ്ചിൻ കേടായി, ബോട്ട് ഒഴുകി പോകുന്നു."),
+                    ("en", "Position zero nine degrees four five minutes north, zero seven five degrees five zero minutes east."),
+                    ("ml", "ബോട്ടിൽ"), ("en", "six"), ("ml", "ആളുകൾ ഉണ്ട്, ആർക്കും പരിക്കില്ല."), ("en", "Over.")]),
         ("MRCC", "Matsya Devi, this is MRSC Kochi. Received pan pan. I read your position zero nine degrees four five minutes north, "
-                 "zero seven five degrees five zero minutes east. Confirm, over."),
-        ("CALLER", "Correct. [p] Water is too deep to anchor. We need a tow. Over."),
+                 "zero seven five degrees five zero minutes east, engine failure and drifting, six persons on board. Confirm, over."),
+        ("CALLER", [("en", "Correct."), ("ml", "ഇവിടെ ആഴം കൂടുതലാണ്, നങ്കൂരം ഇടാൻ പറ്റില്ല. ഞങ്ങളെ കെട്ടിവലിക്കണം."), ("en", "Over.")]),
     ], "gold": {"vessel": "Matsya Devi", "pob": 6, "incident_types": ["engine_failure"], "lat": 9.75, "lon": 75.8333, "severity": 1}},
     {"id": "demo-04", "caller": "yacht", "turns": [
         ("CALLER", "Mayday, mayday, mayday! This is sailing vessel Blue Heron, Blue Heron. [p] Man overboard, man overboard! "
@@ -75,13 +78,14 @@ CALLS = [
                  "degrees two five minutes east. Confirm. Keep the person in sight and throw a life ring. Over."),
         ("CALLER", "Affirmative. [p] Life ring is in the water, we can still see him. [p] Please hurry. Over."),
     ], "gold": {"vessel": "Blue Heron", "pob": 4, "incident_types": ["man_overboard"], "lat": 15.3333, "lon": 73.4167, "severity": 3}},
-    {"id": "demo-05", "caller": "fisher_f", "turns": [
-        ("CALLER", "Pan pan, pan pan, pan pan. This is trawler Jal Lakshmi, Jal Lakshmi. [p] One crew member has a serious "
-                   "medical emergency, [p] chest pain, [p] he is sweating. Position one seven degrees three zero minutes north, "
-                   "zero eight three degrees four five minutes east. [p] Nine persons on board. Request medical evacuation. Over."),
+    {"id": "demo-05", "caller": "fisher", "lang": "hi", "turns": [
+        ("CALLER", [("en", "Pan pan, pan pan, pan pan."), ("hi", "यह ट्रॉलर"), ("en", "Jal Lakshmi, Jal Lakshmi."),
+                    ("hi", "हमारे एक क्रू मेंबर को सीने में तेज़ दर्द है, बहुत पसीना आ रहा है."),
+                    ("en", "Position one seven degrees three zero minutes north, zero eight three degrees four five minutes east."),
+                    ("hi", "बोट पर"), ("en", "nine"), ("hi", "लोग हैं. मेडिकल इवैक्युएशन चाहिए,"), ("en", "over.")]),
         ("MRCC", "Jal Lakshmi, this is MRSC Visakhapatnam. I read your position one seven degrees three zero minutes north, "
-                 "zero eight three degrees four five minutes east. Confirm. Is the patient conscious? Over."),
-        ("CALLER", "Affirmative. [p] He is conscious, but pain is getting worse. Over."),
+                 "zero eight three degrees four five minutes east, one crew with chest pain, medical evacuation requested, nine persons on board. Confirm. Is the patient conscious? Over."),
+        ("CALLER", [("en", "Affirmative."), ("hi", "वह होश में है, लेकिन दर्द बढ़ रहा है,"), ("en", "over.")]),
     ], "gold": {"vessel": "Jal Lakshmi", "pob": 9, "incident_types": ["medical"], "lat": 17.5, "lon": 83.75, "severity": 2}},
     {"id": "demo-06", "caller": "merchant", "turns": [
         ("CALLER", "Mayday, mayday, mayday. This is cargo ship Coral Star, Coral Star. [p] We have collided with fishing boat "
@@ -101,6 +105,28 @@ def ssml(text: str, rate: float, pitch: str) -> str:
     body = '<break time="220ms"/>'.join(parts)
     return (f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-IN">'
             f'<prosody rate="{rate}" pitch="{pitch}">{body}</prosody></speak>')
+
+
+def speak_mixed(segments: list[tuple[str, str]], style: str) -> np.ndarray:
+    """Code-mixed turn: Indian-language segments with MMS-TTS, English radio phrases with the
+    Indian-English voice, as bilingual fishermen switch to English for names and numbers."""
+    from mdi.schema import Language
+    from mdi.speech import synthesize
+
+    parts = []
+    for lang, text in segments:
+        if lang == "en":
+            x = speak(text, style)
+        else:
+            w, sr = synthesize(text, Language(lang), seed=5, speaking_rate=1.05)
+            x = resample(w, sr, SR).astype(np.float32)
+            x = 0.9 * x / (np.abs(x).max() + 1e-9)
+        parts += [x, np.zeros(int(0.08 * SR), np.float32)]
+    return np.concatenate(parts)
+
+
+def turn_text(text) -> str:
+    return " ".join(t for _, t in text) if isinstance(text, list) else text.replace("[p] ", "").replace("[p]", "")
 
 
 def speak(text: str, style: str) -> np.ndarray:
@@ -156,22 +182,22 @@ def main() -> None:
         turns, full = [], []
         for i, (spk, text) in enumerate(call["turns"]):
             style = "mrcc" if spk == "MRCC" else call["caller"]
-            clean = text.replace("[p] ", "").replace("[p]", "")
-            x = speak(text, style)
+            clean = turn_text(text)
+            x = speak_mixed(text, style) if isinstance(text, list) else speak(text, style)
             if spk == "MRCC":
                 y = radio(x, None, rng, snr_db=26.0, bg_snr_db=0)
             else:
                 y = radio(x, STYLE[style][3], rng, snr_db=float(rng.uniform(16, 20)), bg_snr_db=float(rng.uniform(11, 15)))
             wav = OUT / f"{call['id']}_t{i:02d}.wav"
             sf.write(wav, y, SR)
-            turns.append({"speaker": spk, "lang": "en", "text": clean, "wav": str(wav)})
+            turns.append({"speaker": spk, "lang": call.get("lang", "en") if spk == "CALLER" else "en", "text": clean, "wav": str(wav)})
             full += [y, np.zeros(int(0.6 * SR), np.float32)]
         wav = OUT / f"{call['id']}.wav"
         sf.write(wav, np.concatenate(full), SR)
-        manifest.append({"id": call["id"], "language": "en", "style": "demo", "call_snr_db": 18.0, "wav": str(wav), "turns": turns})
+        manifest.append({"id": call["id"], "language": call.get("lang", "en"), "style": "demo", "call_snr_db": 18.0, "wav": str(wav), "turns": turns})
         g = call["gold"]
         transcript = "\n".join(t["speaker"] + ": " + t["text"] for t in turns)
-        rows.append({"id": call["id"], "language": "en", "style": "demo", "transcript": transcript, "incident": {
+        rows.append({"id": call["id"], "language": call.get("lang", "en"), "style": "demo", "transcript": transcript, "incident": {
             "call_type": "MAYDAY" if "mayday" in transcript.lower()[:40] else "PANPAN",
             "vessel": {"name": g["vessel"], "vessel_type": None, "mmsi": None},
             "position": {"lat": g["lat"], "lon": g["lon"]}, "position_format": "ddm",

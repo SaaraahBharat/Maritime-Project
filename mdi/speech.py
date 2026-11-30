@@ -10,6 +10,7 @@ pipeline and dashboard work without them.
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 
 import numpy as np
@@ -99,7 +100,9 @@ def _transcribe_indic(audio: np.ndarray, lang: Language) -> dict:
                              max_new_tokens=220, return_dict_in_generate=True, output_scores=True)
     # Mean probability of the chosen tokens = ASR confidence, comparable to faster-whisper's word probs.
     probs = [float(torch.softmax(s[0], -1).max()) for s in out.scores]
-    return {"text": processor.batch_decode(out.sequences, skip_special_tokens=True)[0].strip(),
+    text = processor.batch_decode(out.sequences, skip_special_tokens=True)[0]
+    text = re.sub(r"<\|[^|>]*\|>", "", text).strip()  # old checkpoints leave task tokens in the text
+    return {"text": text,
             "language": WHISPER_LANG[lang], "language_probability": 1.0,
             "confidence": float(np.mean(probs)) if probs else 0.0}
 
@@ -133,7 +136,7 @@ def load_audio(path: str, sr: int = 16000) -> np.ndarray:
 
 
 def transcribe(audio: np.ndarray | str, lang: Language | str | None = None, size: str = "small",
-               prompt: str | None = DOMAIN_PROMPT, indic: bool = False) -> dict:
+               prompt: str | None = DOMAIN_PROMPT, indic: bool = False, fast: bool = False) -> dict:
     """Returns text, detected language, and a mean word probability as ASR confidence.
 
     indic=True routes Hindi/Tamil/Malayalam to the fine-tuned INDIC_WHISPER checkpoint (needs `lang`).
@@ -144,8 +147,9 @@ def transcribe(audio: np.ndarray | str, lang: Language | str | None = None, size
         return _transcribe_indic(audio, Language(lang))
     language_code = WHISPER_LANG[lang] if isinstance(lang, Language) else lang
     segs, info = _whisper(size).transcribe(
-        audio, language=language_code, vad_filter=True, word_timestamps=True, beam_size=5,
+        audio, language=language_code, vad_filter=True, word_timestamps=True, beam_size=1 if fast else 5,
         initial_prompt=prompt, condition_on_previous_text=False,  # limits repetition loops
+        no_repeat_ngram_size=3 if fast else 0, repetition_penalty=1.15 if fast else 1.0,
     )
     segs = list(segs)
     probs = [w.probability for s in segs for w in (s.words or [])]
@@ -165,6 +169,20 @@ def _nllb():
 
     name = "facebook/nllb-200-distilled-600M"
     return AutoTokenizer.from_pretrained(name), AutoModelForSeq2SeqLM.from_pretrained(name).eval()
+
+
+def translate_code(text: str, nllb_src: str) -> str:
+    """Translate from any NLLB language code (e.g. tel_Telu, ory_Orya) to English."""
+    if not text.strip() or nllb_src == "eng_Latn":
+        return text
+    import torch
+
+    tok, model = _nllb()
+    tok.src_lang = nllb_src
+    batch = tok(text, return_tensors="pt", truncation=True, max_length=400)
+    with torch.no_grad():
+        out = model.generate(**batch, forced_bos_token_id=tok.convert_tokens_to_ids("eng_Latn"), max_new_tokens=256)
+    return tok.batch_decode(out, skip_special_tokens=True)[0]
 
 
 def translate_to_english(text: str, src: Language) -> str:

@@ -207,6 +207,11 @@ def sar_action_plan(report: dict, types: list[str], life: bool, lat: float, lon:
     if loc.get("imbl_nm") is not None and loc["imbl_nm"] <= 5:
         notify.append("MRCC Colombo (casualty near the maritime boundary)")
 
+    from mdi.ops.languages import expected, name
+
+    langs = [name(c) for c in expected(loc.get("zone"))]
+    if langs:
+        notify.append(f"Interpreter on the working channel if needed: {', '.join(langs)} (usual languages in {loc['zone']})")
     wind = (conditions or {}).get("wind_kn")
     constraints = []
     if wind is not None:

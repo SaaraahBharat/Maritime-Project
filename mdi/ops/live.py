@@ -81,6 +81,7 @@ class LiveCall:
     def __init__(self, send, user: dict, language: str = "en", incident_id: str | None = None):
         self.send, self.user, self.language = send, user, language
         self.lines: list[str] = []
+        self.native_lines: list[str] = []
         self.metrics = CallMetrics()
         self.incident_id = incident_id
         self._extract_lock = asyncio.Lock()
@@ -94,13 +95,18 @@ class LiveCall:
             self.metrics.first_text = self.metrics.now()
         await self.send({"type": "partial", "speaker": speaker, "text": text, "t": self.metrics.now()})
 
-    async def final(self, speaker: str, text: str, extract: bool = True) -> None:
+    async def final(self, speaker: str, text: str, extract: bool = True, native: str | None = None,
+                    language: str | None = None) -> None:
+        """text feeds extraction (English for code-mixed Indian-language calls);
+        native is the caller's own words, kept for the record and shown to the operator."""
         if not text.strip():
             return
         if self.metrics.first_text is None:
             self.metrics.first_text = self.metrics.now()
         self.lines.append(f"{speaker}: {text.strip()}")
-        await self.send({"type": "final", "speaker": speaker, "text": text.strip(), "t": self.metrics.now()})
+        self.native_lines.append(f"{speaker}: {(native or text).strip()}")
+        await self.send({"type": "final", "speaker": speaker, "text": text.strip(), "native": native,
+                         "language": language, "t": self.metrics.now()})
         if extract:  # the MRCC reply can carry the vessel name ("Blue Heron, MRCC Mumbai")
             await self.extract()
 
@@ -112,8 +118,11 @@ class LiveCall:
             transcript = self.transcript
             rep = await asyncio.to_thread(pipe().extract, transcript)
             j = rep.to_json()
+            extra = {"language": self.language}
+            if any(a != b for a, b in zip(self.native_lines, self.lines)):
+                extra["native_transcript"] = "\n".join(self.native_lines)
             inc = await asyncio.to_thread(incidents.upsert, j, transcript, self.user["username"],
-                                          self.incident_id, "live")
+                                          self.incident_id, "live", True, extra)
             self.incident_id = inc["id"]
             new_alerts = inc.get("alerts", [])
             self.metrics.observe(j, new_alerts)
@@ -156,12 +165,33 @@ class StreamingRecognizer:
         self.noise_floor = 1e-3
         self.partials = True  # switched off automatically if partial ASR cannot keep up
 
+    def recognise(self, audio: np.ndarray) -> tuple[str, str | None]:
+        """Final text for one utterance: (text for extraction, native-script text or None).
+
+        Code-mixed Indian radio speech ("Sagar Rani படகு, position one three degrees...") breaks
+        single-language ASR: an Indic model drops the English numbers, an English model with a
+        domain prompt can invent them. Two passes without the prompt: the caller's language for
+        the record, and English, which carries the numbers and names and translates the rest.
+        """
+        if self.language != "en":
+            from mdi.ops.languages import whisper_code
+            from mdi.speech import transcribe
+
+            wc = whisper_code(self.language)
+            native = transcribe(audio, wc, size=self.final_size, prompt=None, fast=True)["text"] if wc else None
+            english = transcribe(audio, "en", size=self.final_size, prompt=None)["text"]
+            return english, native
+        return self._asr(audio, self.final_size), None
+
     def _asr(self, audio: np.ndarray, size: str) -> str:
         from mdi.speech import transcribe
 
         lang = self.language
         # Indic Whisper is far more accurate but ~3x slower on CPU: opt in for live use (MDI_LIVE_INDIC=1)
         indic = os.environ.get("MDI_LIVE_INDIC") == "1" and lang in ("hi", "ta", "ml") and size == self.final_size
+        from mdi.ops.languages import whisper_code
+
+        lang = whisper_code(lang) or "en" if lang != "en" else lang
         return transcribe(audio, lang, size=size, indic=indic)["text"]
 
     def push(self, frame: np.ndarray) -> list[tuple[str, float]]:
@@ -196,7 +226,7 @@ async def stream_frames(call: LiveCall, frames, speaker: str, rec: StreamingReco
         for kind, _ in rec.push(frame):
             t = time.perf_counter()
             if kind == "partial":
-                if not rec.partials:  # load shedding: partials fell behind real time on this machine
+                if not rec.partials or rec.language != "en":  # load shedding: partials fell behind real time on this machine
                     continue
                 text = await asyncio.to_thread(rec._asr, rec.buf[-8 * SR:].copy(), rec.size)
                 await call.partial(speaker, text)
@@ -204,14 +234,14 @@ async def stream_frames(call: LiveCall, frames, speaker: str, rec: StreamingReco
                     rec.partials = False
                     call.metrics.partials_shed = True
             else:
-                text = await asyncio.to_thread(rec._asr, rec.take(), rec.final_size)
-                await call.final(speaker, text)
+                text, native = await asyncio.to_thread(rec.recognise, rec.take())
+                await call.final(speaker, text, native=native, language=rec.language)
             call.metrics.asr_seconds += time.perf_counter() - t
     if len(rec.buf):
         t = time.perf_counter()
-        text = await asyncio.to_thread(rec._asr, rec.take(), rec.final_size)
+        text, native = await asyncio.to_thread(rec.recognise, rec.take())
         call.metrics.asr_seconds += time.perf_counter() - t
-        await call.final(speaker, text)
+        await call.final(speaker, text, native=native, language=rec.language)
 
 
 async def _file_frames(path: str, call: LiveCall, speed: float, loss: float, jitter_ms: float, delay_ms: float,
