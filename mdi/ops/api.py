@@ -205,6 +205,40 @@ def decide(iid: str, body: DecisionIn, user: dict = Depends(EDITOR)) -> dict:
         raise HTTPException(404, "unknown incident")
 
 
+class SweepIn(BaseModel):
+    kind: str = "helicopter"
+    unit: str = "operator-tasked unit"
+
+
+@router.get("/api/incidents/{iid}/search")
+def get_search(iid: str, user: dict = Depends(auth.current_user)) -> dict:
+    from mdi.ops import search
+    from mdi.ops.autopilot import search_state
+
+    _get_visible(iid, user)
+    state = search_state(iid)
+    if state is None:
+        raise HTTPException(422, "no position yet")
+    return search.public(state)
+
+
+@router.post("/api/incidents/{iid}/search/sweep")
+def post_sweep(iid: str, body: SweepIn, user: dict = Depends(EDITOR)) -> dict:
+    """Record an unsuccessful (or successful) search of the next best box for this unit type."""
+    from mdi.ops import search
+    from mdi.ops.autopilot import run_sweep
+
+    _get_visible(iid, user)
+    if body.kind not in search.SWEEP_NM:
+        raise HTTPException(422, f"unit kind must be one of {list(search.SWEEP_NM)}")
+    state = run_sweep(iid, body.kind, body.unit)
+    if state is None:
+        raise HTTPException(422, "no position yet")
+    out = search.public(state, [body.kind])
+    alerts.hub.send_soon({"type": "search", "incident_id": iid, "search": out, "regions": None})
+    return out
+
+
 @router.post("/api/demo/reset")
 def demo_reset(user: dict = Depends(EDITOR)) -> dict:
     """Clear incidents, alerts and dispatches (accounts and the audit log are kept)."""
@@ -220,6 +254,25 @@ def demo_reset(user: dict = Depends(EDITOR)) -> dict:
     store.audit(user["username"], "demo_reset")
     alerts.hub.send_soon({"type": "reset", "regions": None})
     return {"ok": True}
+
+
+@router.get("/api/report/{name}")
+def report(name: str, user: dict = Depends(auth.current_user)) -> dict:
+    """Experiment results shown on the Models page (whitelisted files in reports/)."""
+    allowed = {"active_learning", "monitoring", "safety_eval"}
+    if name not in allowed:
+        raise HTTPException(404, "unknown report")
+    p = store.ROOT / "reports" / f"{name}.json"
+    if not p.exists():
+        raise HTTPException(404, "not generated yet")
+    return json.loads(p.read_text())
+
+
+@router.get("/api/monitoring")
+def monitoring(user: dict = Depends(auth.current_user)) -> dict:
+    from mdi.ops.monitoring import live_status
+
+    return live_status()
 
 
 @router.get("/api/handover")

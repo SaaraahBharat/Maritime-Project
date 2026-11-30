@@ -97,7 +97,7 @@ def upsert(report: dict, transcript: str, user: str, incident_id: str | None = N
             "calls": prev_calls + 1 if merged_from_repeat or not existing else prev_calls, **extra}
     if existing:
         prev = _row_to_incident(existing[0])
-        for keep in ("plan",):  # computed by the planner, not by extraction: survive re-extraction
+        for keep in ("plan", "search"):  # computed by the planner, not by extraction: survive re-extraction
             if prev.get(keep) is not None:
                 data[keep] = prev[keep]
         if prev["status"] in ("hold", "assigned", "on_scene", "closed") and status == "open":

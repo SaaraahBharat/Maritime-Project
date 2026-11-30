@@ -184,3 +184,37 @@ def test_every_coastal_zone_has_languages_with_translation():
         assert langs, name
         assert all(languages.nllb_code(c) for c in langs)
     assert {"gu", "mr", "kok", "kn", "ml", "ta", "te", "or", "bn"} <= set(languages.LANGUAGES)
+
+
+def test_bayesian_search_update_and_pos():
+    import numpy as np
+
+    from mdi.ops import search
+
+    rng = np.random.default_rng(0)
+    pts = np.column_stack([13.25 + rng.normal(0, 0.03, 2000), 80.5 + rng.normal(0, 0.03, 2000)])
+    st = search.create(pts, (13.25, 80.5), 3.0, "person", seed=1)
+    st["truth"] = 0  # park the casualty in a corner so the first searches miss
+    p0 = np.array(st["post"])
+    nxt = search.next_area(st, "helicopter")
+    rec = search.sweep(st, "helicopter", "heli", rng=np.random.default_rng(5))
+    post = np.array(st["post"]).reshape(search.N, search.N)
+    i, j, k = nxt["i"], nxt["j"], nxt["k"]
+    assert not rec["found"] and abs(post.sum() - 1) < 1e-6
+    assert post[i:i + k, j:j + k].sum() < p0.reshape(search.N, search.N)[i:i + k, j:j + k].sum()  # searched box drops
+    assert abs(rec["pos_after"] - nxt["expected_gain"]) < 1e-3  # POS = mass removed = prior*POD
+    assert 0 < search.pod("boat", "person") < search.pod("helicopter", "craft") < 1
+
+
+def test_drift_statistics():
+    import numpy as np
+
+    from scripts.monitoring_demo import cusum_lower, psi
+
+    rng = np.random.default_rng(0)
+    ref = rng.normal(0.8, 0.05, 2000)
+    assert psi(ref, rng.normal(0.8, 0.05, 500)) < 0.1  # same distribution: stable
+    assert psi(ref, rng.normal(0.7, 0.05, 500)) > 0.25  # shifted: act
+    stream = np.concatenate([rng.normal(0.8, 0.05, 300), rng.normal(0.72, 0.05, 100)])
+    _, alarm = cusum_lower(stream, 0.8, 0.05)
+    assert alarm is not None and 300 <= alarm < 320  # fires soon after the change, not before

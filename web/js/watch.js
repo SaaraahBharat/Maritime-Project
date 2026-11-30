@@ -2,7 +2,7 @@
    and plans; the controller only presses Send, Hold or Resolved. */
 "use strict";
 
-const W = { map: null, cards: {}, byIncident: {}, audio: null, running: false, dispatches: [], ready: false };
+const W = { map: null, cards: {}, byIncident: {}, audio: null, running: false, dispatches: [], ready: false, search: {} };
 const KIND_LABEL = { helicopter: "Helicopter", boat: "Rescue boat", ship: "Patrol ship", vessel_of_opportunity: "Nearby ship" };
 
 function mapStyle() {
@@ -61,7 +61,7 @@ function renderCard(c) {
     const ships = (p.alert_ships || []).length ? `<li class="ships"><span class="u">Alert nearby ships<small>${p.alert_ships.map((s) => esc(s.name)).join(", ")}</small></span><em>${p.alert_ships[0].eta_min} min</em></li>` : "";
     el.querySelector(".wplan").innerHTML = p.kind === "need_position" || p.kind === "cancelled"
       ? `<p class="wsay">${esc(p.advice)}</p>`
-      : `<ul class="wunits">${units}${ships}</ul>${p.search ? `<p class="wmeta">Search ${p.search.r90_nm} nm around the drift point · drifted ${p.search.drift_nm} nm in 1 h</p>` : ""}<p class="wsay"><span>Tell the caller</span>${esc(p.advice)}</p>${p.sar ? `<details class="sar-wrap"${c.sarOpen ? " open" : ""}><summary>Full SAR plan</summary>${sarHtml(p.sar)}</details>` : ""}`;
+      : `<ul class="wunits">${units}${ships}</ul>${p.search ? `<p class="wmeta">Search ${p.search.r90_nm} nm around the drift point · drifted ${p.search.drift_nm} nm in 1 h</p>` : ""}${searchLine(c.search)}<p class="wsay"><span>Tell the caller</span>${esc(p.advice)}</p>${p.sar ? `<details class="sar-wrap"${c.sarOpen ? " open" : ""}><summary>Full SAR plan</summary>${sarHtml(p.sar)}</details>` : ""}`;
   }
   const b = el.querySelector(".wbtns");
   if (!c.incident || c.status === "closed") { b.innerHTML = c.status === "closed" ? `<span class="muted">Closed</span>` : ""; return; }
@@ -113,6 +113,40 @@ function onIncidentStatus(ev) {
   refreshIncidents();
 }
 
+/* --- Bayesian search map --- */
+function heatGeo() {
+  const feats = [];
+  Object.values(W.search).forEach((s) => s.cells.forEach(([lat, lon, w]) =>
+    feats.push({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: { w } })));
+  return { type: "FeatureCollection", features: feats };
+}
+function boxGeo() {
+  const feats = [];
+  Object.values(W.search).forEach((s) => {
+    (s.sweeps || []).forEach((sw) => feats.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [sw.polygon] }, properties: { kind: "swept" } }));
+    if (s.next) feats.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [s.next.polygon] }, properties: { kind: "next" } });
+  });
+  return { type: "FeatureCollection", features: feats };
+}
+function onSearch(ev) {
+  W.search[ev.incident_id] = ev.search;
+  W.map?.getSource("w-heat")?.setData(heatGeo());
+  W.map?.getSource("w-boxes")?.setData(boxGeo());
+  const c = W.byIncident[ev.incident_id];
+  if (c) { c.search = ev.search; renderCard(c); }
+  if (ev.search.found && !W.announced?.[ev.incident_id]) {
+    (W.announced = W.announced || {})[ev.incident_id] = true;
+    toast(`Casualty located by ${ev.search.found.unit} after ${ev.search.found.after_sweeps} search legs`, "URGENT", 8000);
+  }
+}
+function searchLine(s) {
+  if (!s) return "";
+  const pos = Math.round(s.pos * 100);
+  if (s.found) return `<p class="wsearch found"><span>Search</span>Located by ${esc(s.found.unit)} after ${s.found.after_sweeps} legs · probability of success reached ${pos}%</p>`;
+  return `<p class="wsearch"><span>Search</span>${s.n_sweeps} legs flown · probability of success ${pos}%${s.next ? ` · next box gains ${Math.round(s.next.expected_gain * 100)}%` : ""}
+    <i class="posbar"><b style="width:${pos}%"></b></i></p>`;
+}
+
 /* --- map --- */
 function unitGeo() {
   return { type: "FeatureCollection", features: W.dispatches.map((d) => ({ type: "Feature", geometry: { type: "Point", coordinates: [d.lon, d.lat] },
@@ -134,6 +168,20 @@ function addWatchLayers() {
   m.addSource("w-inc", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   m.addLayer({ id: "w-inc-halo", type: "circle", source: "w-inc", paint: { "circle-radius": 16, "circle-color": ["get", "color"], "circle-opacity": 0.18 } });
   m.addLayer({ id: "w-inc", type: "circle", source: "w-inc", paint: { "circle-radius": 7, "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+  m.addSource("w-heat", { type: "geojson", data: heatGeo() });
+  m.addLayer({ id: "w-heat", type: "heatmap", source: "w-heat", maxzoom: 13, paint: {
+    "heatmap-weight": ["get", "w"], "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 4, 0.6, 10, 1.4],
+    "heatmap-radius": ["interpolate", ["exponential", 2], ["zoom"], 4, 4, 8, 14, 11, 60],
+    "heatmap-opacity": 0.75,
+    "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(42,163,181,0)", 0.25, "rgba(42,163,181,0.45)",
+      0.5, "rgba(43,90,140,0.6)", 0.75, "rgba(232,135,58,0.75)", 1, "rgba(210,70,63,0.9)"] } });
+  m.addSource("w-boxes", { type: "geojson", data: boxGeo() });
+  m.addLayer({ id: "w-swept", type: "fill", source: "w-boxes", filter: ["==", ["get", "kind"], "swept"],
+    paint: { "fill-color": "#2aa3b5", "fill-opacity": 0.08 } });
+  m.addLayer({ id: "w-swept-line", type: "line", source: "w-boxes", filter: ["==", ["get", "kind"], "swept"],
+    paint: { "line-color": "#2aa3b5", "line-width": 0.8, "line-opacity": 0.6 } });
+  m.addLayer({ id: "w-next", type: "line", source: "w-boxes", filter: ["==", ["get", "kind"], "next"],
+    paint: { "line-color": "#d2463f", "line-width": 1.6, "line-dasharray": [2, 2] } });
   m.addSource("w-units", { type: "geojson", data: unitGeo() });
   m.addLayer({ id: "w-units", type: "circle", source: "w-units", paint: { "circle-radius": 5.5, "circle-color": cssVar("--accent"),
     "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
@@ -165,7 +213,8 @@ VIEWS.watch = {
       if (!confirm("Clear all incidents and alerts for a fresh demo?")) return;
       await api("/api/demo/reset", { method: "POST" });
       Object.values(W.cards).forEach((c) => { clearInterval(c.timer); c.el.remove(); });
-      W.cards = {}; W.byIncident = {}; W.dispatches = [];
+      W.cards = {}; W.byIncident = {}; W.dispatches = []; W.search = {}; W.announced = {};
+      W.map?.getSource("w-heat")?.setData(heatGeo()); W.map?.getSource("w-boxes")?.setData(boxGeo());
       $("#watch-empty").hidden = false; refreshIncidents(); refreshAlerts();
       setWatchStatus(await api("/api/autopilot"));
     };
@@ -183,6 +232,7 @@ VIEWS.watch = {
     });
     on("autocall", onAutocall);
     on("plan", onPlan);
+    on("search", onSearch);
     on("incident", onIncidentStatus);
     on("autopilot", (ev) => setWatchStatus(ev.status));
     on("reset", () => {
@@ -238,6 +288,7 @@ async function restoreCards() {
         .map((l) => ({ speaker: l.split(":")[0], text: l.slice(l.indexOf(":") + 1).trim() }));
       c.el.querySelector(".wclock").textContent = "";
       W.byIncident[i.id] = c;
+      if (d.search) { try { onSearch({ incident_id: i.id, search: await api(`/api/incidents/${i.id}/search`) }); } catch { /* no position */ } }
       renderCard(c);
     }
     const st = await api("/api/autopilot");

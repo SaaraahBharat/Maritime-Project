@@ -111,7 +111,10 @@ ${d.plan?.sar ? `<div class="card"><div class="card-head"><h3>SAR action plan</h
         <div class="card"><div class="card-head"><h3>Severity</h3></div>${severityHtml(rep)}</div>
         ${d.lat != null ? `<div class="card"><div class="card-head"><h3>Search area</h3><span id="drift-meta" class="muted mono" style="font-size:11.5px"></span></div>
           <div class="slider-row">Time since distress <input type="range" id="drift-h" min="1" max="24" value="${I.hours}"><b id="drift-hv" class="mono">${I.hours} h</b></div>
-          <div id="mini-map" class="mini-map"></div><div id="drift-notes"></div></div>
+          <div id="mini-map" class="mini-map"></div>
+          <div class="btn-row"><select id="sweep-kind"><option value="helicopter">Helicopter</option><option value="boat">Rescue boat</option><option value="ship">Patrol ship</option></select>
+            <button class="btn" id="sweep-btn">Search next box</button><span id="search-meta" class="muted" style="font-size:12.5px"></span></div>
+          <div id="drift-notes"></div></div>
         <div class="card"><div class="card-head"><h3>Ships of opportunity</h3><span class="muted" style="font-size:12px">AIS, within 30 nm</span></div><div class="rows">${(d.nearby_vessels || []).slice(0, 6).map((v) =>
           `<div class="row click" data-vessel="${v.mmsi}"><span class="grow">${esc(v.name)}<br><small>${esc(v.type)}</small></span><small class="mono">${v.distance_nm} nm · ETA ${v.eta_min} min</small></div>`).join("") || `<div class="row"><small>None reporting nearby</small></div>`}</div></div>
         <details class="card secondary"><summary>Rescue assets</summary><div class="rows" id="asset-rows"><div class="row"><span class="spinner"></span></div></div></details>` : ""}
@@ -139,6 +142,7 @@ async function drawSearchArea(d) {
     I.mini.addLayer({ id: "c", type: "line", source: "c", paint: { "line-color": sevColor(d.report.severity), "line-width": 1.6, "line-dasharray": [2, 2] } });
     I.mini.addSource("o", { type: "geojson", data: { type: "Feature", geometry: { type: "Point", coordinates: [d.lon, d.lat] } } });
     I.mini.addLayer({ id: "o", type: "circle", source: "o", paint: { "circle-radius": 5, "circle-color": sevColor(d.report.severity), "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+    drawSearchLayers(d.id);
     I.mini.fitBounds([[r.area.lon - r.area.r90_nm / 45, r.area.lat - r.area.r90_nm / 60], [r.area.lon + r.area.r90_nm / 45, r.area.lat + r.area.r90_nm / 60]], { padding: 20, duration: 0, maxZoom: 10 });
   });
   const c = r.conditions;
@@ -185,3 +189,33 @@ VIEWS.incidents = {
   },
   async show(p) { await loadIncidents(); const id = p.id || I.current?.id || I.list[0]?.id; if (id) openIncident(id); },
 };
+
+/* --- Bayesian search map on the incident page --- */
+async function drawSearchLayers(iid, state) {
+  if (!I.mini) return;
+  try { state = state || await api(`/api/incidents/${iid}/search`); } catch { return; }
+  const cells = { type: "FeatureCollection", features: state.cells.map(([lat, lon, w]) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: { w } })) };
+  const boxes = { type: "FeatureCollection", features: [
+    ...(state.sweeps || []).map((sw) => ({ type: "Feature", geometry: { type: "Polygon", coordinates: [sw.polygon] }, properties: { kind: "swept" } })),
+    ...(state.next ? [{ type: "Feature", geometry: { type: "Polygon", coordinates: [state.next.polygon] }, properties: { kind: "next" } }] : [])] };
+  if (I.mini.getSource("s-heat")) { I.mini.getSource("s-heat").setData(cells); I.mini.getSource("s-box").setData(boxes); }
+  else {
+    I.mini.addSource("s-heat", { type: "geojson", data: cells });
+    I.mini.addLayer({ id: "s-heat", type: "heatmap", source: "s-heat", paint: { "heatmap-weight": ["get", "w"], "heatmap-radius": 18, "heatmap-opacity": 0.75,
+      "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(42,163,181,0)", 0.3, "rgba(42,163,181,0.45)", 0.6, "rgba(232,135,58,0.7)", 1, "rgba(210,70,63,0.9)"] } }, "p");
+    I.mini.addSource("s-box", { type: "geojson", data: boxes });
+    I.mini.addLayer({ id: "s-swept", type: "fill", source: "s-box", filter: ["==", ["get", "kind"], "swept"], paint: { "fill-color": "#2aa3b5", "fill-opacity": 0.1 } });
+    I.mini.addLayer({ id: "s-next", type: "line", source: "s-box", filter: ["==", ["get", "kind"], "next"], paint: { "line-color": "#d2463f", "line-width": 1.6, "line-dasharray": [2, 2] } });
+  }
+  const pos = Math.round(state.pos * 100);
+  $("#search-meta").textContent = state.found ? `Located by ${state.found.unit} after ${state.found.after_sweeps} legs (POS ${pos}%)`
+    : `${state.n_sweeps} legs · probability of success ${pos}%` + (state.next ? ` · next box POD ${Math.round(state.next.pod * 100)}%` : "");
+}
+document.addEventListener("click", async (e) => {
+  if (!e.target.closest("#sweep-btn") || !I.current) return;
+  try {
+    const st = await api(`/api/incidents/${I.current.id}/search/sweep`, { method: "POST", body: { kind: $("#sweep-kind").value } });
+    drawSearchLayers(I.current.id, st);
+    if (st.found) toast(`Casualty located by ${st.found.unit}`, "URGENT");
+  } catch (x) { toast(x.message, "WARNING"); }
+});

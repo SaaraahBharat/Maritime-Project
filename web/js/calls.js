@@ -102,6 +102,80 @@ VIEWS.calls = {
   },
 };
 
+/* --- small inline SVG line chart (offline, theme-aware) --- */
+function lineChart({ series, xlabel = "", ylabel = "", markers = [], height = 220, ymin, ymax }) {
+  const W0 = 560, H = height, L = 46, R = 12, T = 12, B = 34;
+  const xs = series.flatMap((s) => s.points.map((p) => p[0])), ys = series.flatMap((s) => s.points.flatMap((p) => [p[1], p[2] ?? p[1], p[3] ?? p[1]]));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const y0 = ymin ?? Math.min(...ys), y1 = ymax ?? Math.max(...ys);
+  const sx = (x) => L + ((x - x0) / (x1 - x0 || 1)) * (W0 - L - R), sy = (y) => T + (1 - (y - y0) / (y1 - y0 || 1)) * (H - T - B);
+  const ticks = (a, b, n) => [...Array(n + 1)].map((_, i) => a + ((b - a) * i) / n);
+  const fmt = (v) => (Math.abs(v) >= 100 ? Math.round(v) : Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(2));
+  let g = ticks(y0, y1, 4).map((v) => `<line x1="${L}" x2="${W0 - R}" y1="${sy(v)}" y2="${sy(v)}" class="grid"/><text x="${L - 6}" y="${sy(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join("");
+  g += ticks(x0, x1, 5).map((v) => `<text x="${sx(v)}" y="${H - B + 16}" text-anchor="middle">${fmt(v)}</text>`).join("");
+  const band = series.filter((s) => s.points[0].length > 2).map((s) =>
+    `<path d="M${s.points.map((p) => `${sx(p[0])},${sy(p[2])}`).join("L")}L${[...s.points].reverse().map((p) => `${sx(p[0])},${sy(p[3])}`).join("L")}Z" fill="${s.color}" opacity=".15"/>`).join("");
+  const lines = series.map((s) => `<path d="M${s.points.map((p) => `${sx(p[0])},${sy(p[1])}`).join("L")}" fill="none" stroke="${s.color}" stroke-width="2"/>`).join("");
+  const mk = markers.map((m) => `<line x1="${sx(m.x)}" x2="${sx(m.x)}" y1="${T}" y2="${H - B}" stroke="${m.color}" stroke-dasharray="4 3"/><text x="${sx(m.x) + 4}" y="${T + 12}" fill="${m.color}">${esc(m.label)}</text>`).join("");
+  const legend = series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("");
+  return `<div class="chart"><svg viewBox="0 0 ${W0} ${H}" role="img">${g}${band}${lines}${mk}
+    <text x="${(L + W0 - R) / 2}" y="${H - 4}" text-anchor="middle" class="axis">${esc(xlabel)}</text>
+    <text x="12" y="${(T + H - B) / 2}" text-anchor="middle" class="axis" transform="rotate(-90 12 ${(T + H - B) / 2})">${esc(ylabel)}</text></svg>
+    <div class="chart-legend">${legend}</div></div>`;
+}
+
+async function experimentsHtml() {
+  let html = "";
+  try {
+    const a = await api("/api/report/active_learning"), d = a.curves["uncertainty+diversity"], u = a.curves.uncertainty, r = a.curves.random;
+    const pts = (c) => c.labels.map((l, i) => [l, c.mean[i], c.lo[i], c.hi[i]]);
+    html += `<div class="perf-group"><h3>Learning from operator corrections (active learning)</h3><div class="xp">
+      ${lineChart({ series: [
+        ...(a.curves["warm start"] ? [{ name: `Random first ${a.warm_start_labels}, then least certain + diverse`, color: cssVar("--accent-2"), points: pts(a.curves["warm start"]) }] : []),
+        ...(d ? [{ name: "Least certain, diverse calls", color: cssVar("--accent"), points: pts(d) }] : []),
+        { name: "Least certain calls only", color: cssVar("--high"), points: pts(u) },
+        { name: "Random calls", color: cssVar("--muted"), points: pts(r) }], xlabel: "operator labels", ylabel: "incident macro-F1" })}
+      <div class="xp-text"><p>Labels needed to reach 95% of the full-data F1 (${a.full_pool_macro_f1}):
+        ${Object.entries(a.labels_to_reach_target).map(([k, v]) => `${esc(k)} <b>${v ?? "not reached"}</b>`).join(" · ")}.</p>
+        <p>Mean F1 vs random: diverse uncertainty <b>${a.mean_gain_over_random >= 0 ? "+" : ""}${a.mean_gain_over_random}</b>,
+        pure uncertainty <b>${(a.mean_gain_pure_uncertainty_over_random ?? 0) >= 0 ? "+" : ""}${a.mean_gain_pure_uncertainty_over_random ?? "–"}</b>.</p>
+        ${a.warm_start_gain_over_random_after_switch != null ? `<p>After the switch at ${a.warm_start_labels} labels, warm start vs random: <b>${a.warm_start_gain_over_random_after_switch >= 0 ? "+" : ""}${a.warm_start_gain_over_random_after_switch}</b> F1.</p>` : ""}
+        <p class="muted">${esc(a.note || "")}. Every correction an operator makes is a label; ${esc(a.simulation)}; ${a.seeds} seeds, 95% bands.</p></div></div></div>`;
+  } catch { /* not generated */ }
+  try {
+    const m = await api("/api/report/monitoring"), sh = m.setup.shift_at_call;
+    const roll = m.stream_mean_conf_rolling20.map((v, i) => [i + 20, v]);
+    const cus = m.cusum.path.map((v, i) => [i, v]);
+    const mk = [{ x: sh, label: "noisy site starts", color: cssVar("--high") }];
+    const mk2 = [...mk, ...(m.cusum.alarm_at_call != null ? [{ x: m.cusum.alarm_at_call, label: "alarm", color: cssVar("--critical") }] : [])];
+    html += `<div class="perf-group"><h3>Model monitoring (drift detection)</h3><div class="xp">
+      ${lineChart({ series: [{ name: "mean field confidence (rolling 20 calls)", color: cssVar("--accent-2"), points: roll }], markers: mk, xlabel: "call", ylabel: "confidence" })}
+      ${lineChart({ series: [{ name: "CUSUM statistic (alarm above 5)", color: cssVar("--critical"), points: cus }], markers: mk2, xlabel: "call", ylabel: "CUSUM", ymin: 0 })}
+      </div><table class="xp-table"><thead><tr><th>Signal</th><th>PSI clean</th><th>PSI noisy</th><th>KS p clean</th><th>KS p noisy</th></tr></thead><tbody>
+      ${m.drift_table.map((t) => `<tr><td>${esc(t.signal.replaceAll("_", " "))}</td><td>${t.psi_clean}</td><td class="${t.psi_noisy > 0.25 ? "bad" : ""}">${t.psi_noisy}</td><td>${t.ks_p_clean}</td><td class="${t.ks_p_noisy < 0.01 ? "bad" : ""}">${t.ks_p_noisy}</td></tr>`).join("")}
+      </tbody></table>
+      <p class="muted" style="font-size:12.5px">CUSUM raised the alarm ${m.cusum.delay_calls ?? "–"} calls after the switch${m.cusum.false_alarm ? " (false alarm before it)" : ""}, without any labels.
+      Meanwhile severity accuracy fell from ${m.severity_accuracy.clean_window} to ${m.severity_accuracy.noisy_window} (calibration error ${m.calibration_ece.clean_window} → ${m.calibration_ece.noisy_window}):
+      the label-free alarm flags the problem before verified labels could measure it.</p>
+      <div id="live-monitor"></div></div>`;
+  } catch { /* not generated */ }
+  html += `<div class="perf-group"><h3>Bayesian search planning</h3><p class="muted" style="font-size:12.5px;max-width:760px">
+    Open any rescue incident: the drift cloud becomes a probability map. Each unsuccessful search leg lowers the probability inside the searched box
+    by the probability of detection (POD = 1 − e<sup>−W/S</sup>, sweep width over track spacing) and renormalises the rest (Bayes' rule);
+    the next box is the one that adds the most probability of success. Units on scene fly these legs automatically on the Watch screen.</p></div>`;
+  return html;
+}
+
+async function liveMonitor() {
+  try {
+    const s = await api("/api/monitoring");
+    if (!s.available) return;
+    $("#live-monitor").innerHTML = `<p style="font-size:12.5px;margin-top:10px"><b>Live:</b> ${s.calls} calls in the store
+      (${Object.entries(s.languages).map(([k, v]) => `${esc(LANG_NAME[k] || k)} ${v}`).join(", ") || "none"}).
+      ${s.enough_data ? (s.drift ? `<span class="pill CRITICAL">drift detected</span>` : `<span class="pill LOW">no drift</span>`) : `<span class="muted">needs 30+ calls for a reliable test</span>`}</p>`;
+  } catch { /* offline */ }
+}
+
 /* --- model performance --- */
 VIEWS.performance = {
   async init() {
@@ -118,7 +192,8 @@ VIEWS.performance = {
       }
       const ci = Array.isArray(c.ci) ? `${(+c.ci[0]).toFixed(3)}–${(+c.ci[1]).toFixed(3)}` : c.ci;
       return `<div class="pcard"><div class="t">${esc(c.title)}</div><div class="v">${num(c.value, c.unit)}</div><div class="b">${delta}${ci ? `${delta ? " · " : ""}95% CI ${esc(ci)}` : ""}</div><div class="n">${esc(c.note || "")}</div></div>`;
-    }).join("")}</div></div>`).join("");
+    }).join("")}</div></div>`).join("") + await experimentsHtml();
+    liveMonitor();
   },
 };
 

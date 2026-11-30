@@ -34,6 +34,7 @@ class Autopilot:
         self.dispatches: dict[str, dict] = {}  # asset name -> {incident_id, from, to, start, eta_s, arrived}
         self.handled = 0
         self.user = SYSTEM_USER
+        self.last_sweep: dict[str, float] = {}
 
     # --- broadcast ---------------------------------------------------------------
     async def emit(self, ev: dict) -> None:
@@ -190,9 +191,38 @@ class Autopilot:
                         "eta_s": max(0, round(d["eta_s"] - (now - d["start"]))), "arrived": frac >= 1.0})
         return out
 
+    async def _search_tick(self, view: list[dict]) -> None:
+        """Units on scene at a life-threatening incident search the next best box every few seconds."""
+        from mdi.ops import search
+
+        now = time.time()
+        on_scene: dict[str, list[dict]] = {}
+        for v in view:
+            if v["arrived"]:
+                on_scene.setdefault(v["incident_id"], []).append(v)
+        for iid, units in on_scene.items():
+            inc = incidents.get(iid)
+            if not inc or (inc.get("plan") or {}).get("kind") != "rescue" or inc["status"] == "closed":
+                continue
+            if now - self.last_sweep.get(iid, 0) < SWEEP_EVERY_S:
+                continue
+            state = await asyncio.to_thread(search_state, iid)
+            if state is None or state.get("found"):
+                continue
+            n = len(state["sweeps"])
+            u = units[n % len(units)]
+            state = await asyncio.to_thread(run_sweep, iid, u["kind"], u["asset"])
+            self.last_sweep[iid] = now
+            await self.emit({"type": "search", "incident_id": iid,
+                             "search": search.public(state, [x["kind"] for x in units])})
+
     async def _move_units(self) -> None:
         while True:
             view = self.dispatch_view()
+            try:
+                await self._search_tick(view)
+            except Exception:
+                pass
             for v in view:
                 d = self.dispatches[v["asset"]]
                 if v["arrived"] and not d["arrived"]:
@@ -205,6 +235,61 @@ class Autopilot:
             if view:
                 await self.emit({"type": "dispatch", "dispatches": view})
             await asyncio.sleep(1.5)
+
+
+SWEEP_EVERY_S = 5.0
+PERSON_TYPES = {"man_overboard", "capsizing", "collision"}
+
+
+def search_state(iid: str, create: bool = True) -> dict | None:
+    """The incident's Bayesian search map, built on first use from the drift model."""
+    from mdi.api import conditions
+    from mdi.ops import search
+    from mdi.response import engine
+
+    inc = incidents.get(iid)
+    if inc is None or inc["lat"] is None:
+        return None
+    if inc.get("search") or not create:
+        return inc.get("search")
+    types = set(((inc.get("report") or {}).get("fields", {}).get("incident_types") or {}).get("value") or [])
+    target = "person" if types & PERSON_TYPES else "craft"
+    unc = ((inc["report"]["fields"].get("position") or {}).get("value") or {}).get("uncertainty_nm", 0.5)
+    hours = 2.0
+    cond = conditions(round(inc["lat"], 2), round(inc["lon"], 2))
+    pts = engine.drift_particles(inc["lat"], inc["lon"], hours, cond, "person_in_water" if target == "person" else None,
+                                 unc, n=1500, seed=7)
+    area = engine.search_area(pts)
+    r90 = max(area["r90_nm"], (engine.calibrated_radius90(hours) or 0) + unc)
+    seed = sum(map(ord, iid)) % 10_000
+    state = search.create(pts, (area["lat"], area["lon"]), r90, target, seed=seed)
+    set_field(iid, "search", state)
+    return state
+
+
+def set_field(iid: str, key: str, value) -> None:
+    r = store.rows("SELECT data FROM incidents WHERE id=?", (iid,))
+    if r:
+        data = json.loads(r[0]["data"])
+        data[key] = value
+        store.execute("UPDATE incidents SET data=? WHERE id=?", (json.dumps(data), iid))
+
+
+def run_sweep(iid: str, kind: str, unit: str) -> dict | None:
+    from mdi.ops import search
+
+    state = search_state(iid)
+    if state is None or state.get("found"):
+        return state
+    rec = search.sweep(state, kind, unit)
+    set_field(iid, "search", state)
+    store.audit("autopilot", "search_sweep", iid, {k: rec[k] for k in ("unit", "kind", "pod", "found", "pos_after")})
+    if rec.get("found"):
+        inc = incidents.get(iid)
+        f = state["found"]
+        alerts.raise_alert("URGENT", "located", f"{unit} has located the casualty at {f['lat']:.3f}, {f['lon']:.3f}: recover survivors",
+                           iid, [inc["region"]] if inc else ["hq"])
+    return state
 
 
 def set_plan(iid: str, plan: dict) -> None:
