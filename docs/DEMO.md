@@ -48,9 +48,16 @@ afterwards so it picks up the new audio.
 
 ## The Watch screen
 
-1. Press **reset** (top right of the call list) for a clean board.
+One screen: the chart in the middle (calls, ships, our units, search area; toggle each with the
+chips top left), the case board on the right (**Incoming**, **Needs your decision**, **Help on the
+way**, **On scene**, plus **Handovers for you**), a focus card over the chart for the selected call
+or ship, and a timeline along the bottom. Status counts sit in the top bar. Click a ship on the
+chart for a plain-language ship card.
+
+1. Press **reset** (top right of the board) for a clean board.
 2. Press **Start live watch**. Calls arrive on their own, one after another, and you hear each one.
-3. For each call the card fills in by itself:
+   The focus card follows the live call; press **End call** to cut a call short.
+3. For each call the focus card fills in by itself:
    - what the caller says (live speech recognition),
    - what happened: vessel, emergency, people on board, position and zone,
    - severity (red critical, orange high, blue moderate, cyan low),
@@ -60,12 +67,12 @@ afterwards so it picks up the new audio.
      coordinator, datum and search radius, each unit's task with search pattern and track
      spacing, radio channels, who to notify, medical and landing arrangements, SITREP
      schedule and when the operation ends.
-4. You decide: **Send** (units move on the map until they are on scene), **Hold**, or **Resolved**.
+4. You decide: **Send help** (units move on the map until they are on scene), **Hold**, or **Resolved**.
    Sending also acknowledges the incident's alarm.
 
 Unit travel is sped up 60× so a 30-minute transit takes 30 seconds.
 
-## The six calls
+## The seven calls
 
 | Call | What happens | Plan you should see |
 |---|---|---|
@@ -75,6 +82,7 @@ Unit travel is sped up 60× so a 30-minute transit takes 30 seconds.
 | Blue Heron | Man overboard from a yacht, off Goa | Helicopter and rescue boat |
 | Jal Lakshmi (Hindi) | Medical emergency, chest pain, off Visakhapatnam | Medical evacuation |
 | Coral Star | Collision, the fishing boat sinking, 7 crew in the water | Patrol ship, rescue boats, helicopter; CRITICAL |
+| Kanni Amman | Engine failure off Kanyakumari, in Kochi's area, drifting east | One tow boat; LOW; **region handover to MRCC Chennai proposed** |
 
 Indian-language calls are code-mixed, as real fishermen speak: native language with English
 radio words and numbers. Each caller turn is recognised twice: in the caller's language (shown on
@@ -87,6 +95,14 @@ Things to point out:
 - Severity never drops below what the distress words demand (the safety layer).
 - Every number on the card is quoted from the call; open **details** to see the evidence.
 - A call located in another MRCC's region raises a handover alert to that MRCC.
+- **Region handover.** After each plan the system forecasts the casualty's drift 6 hours ahead.
+  If at least half of it lies in another MRCC's region, it proposes handing the case over: both
+  centres are alerted, the receiving centre can open the case and presses **Take over the case**
+  (or **Decline**). The case then belongs to the new MRCC; the old one keeps seeing it. Show it by
+  signing in as `op.chennai` in a second browser after the Kanni Amman call. An owner can also
+  propose a handover by hand ("Hand this case to another MRCC…"). With live weather the forecast
+  uses the real current, so whether Kanni Amman crosses depends on the day; offline mode
+  (`MDI_OFFLINE=1`) uses the fixed fallback current and always shows the handover.
 - Everything you click is in the audit log.
 
 ## Search, monitoring and learning

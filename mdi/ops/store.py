@@ -35,6 +35,9 @@ CREATE TABLE IF NOT EXISTS grants (
 CREATE TABLE IF NOT EXISTS handovers (
     id INTEGER PRIMARY KEY AUTOINCREMENT, region TEXT, from_user TEXT, note TEXT, summary TEXT,
     created REAL, to_user TEXT, accepted REAL);
+CREATE TABLE IF NOT EXISTS transfers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, incident_id TEXT, from_region TEXT, to_region TEXT, reason TEXT,
+    created REAL, by_user TEXT, status TEXT DEFAULT 'proposed', decided_by TEXT, decided REAL);
 CREATE TABLE IF NOT EXISTS audit (
     id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, username TEXT, action TEXT, target TEXT,
     payload TEXT, prev_hash TEXT, hash TEXT);

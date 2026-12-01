@@ -1,8 +1,8 @@
 {
- "tests": 129,
- "passed": 129,
+ "tests": 147,
+ "passed": 147,
  "failed": 0,
- "seconds": 604,
+ "seconds": 577,
  "failures": [],
  "results": [
   {
@@ -397,13 +397,13 @@
   },
   {
    "section": "load",
-   "test": "200 extractions, 40 at once: all 200 (13.0s)",
+   "test": "200 extractions, 40 at once: all 200 (11.9s)",
    "ok": true,
    "detail": "200"
   },
   {
    "section": "load",
-   "test": "8 live calls at once (transcript replay): all finish (12.7s)",
+   "test": "8 live calls at once (transcript replay): all finish (12.3s)",
    "ok": true,
    "detail": "['done', 'done', 'done', 'done', 'done', 'done', 'done', 'done']"
   },
@@ -447,13 +447,13 @@
    "section": "handover",
    "test": "own handover not shown as pending to self",
    "ok": true,
-   "detail": "{'id': 6, 'region': 'west', 'from_user': 'sup.mumbai', 'note': 'role test', 'summary': {'generated': 1796116370.5803082, 'by': 'sup.mumbai', 'region': 'west', 'incidents': [], 'open_alerts': [{'id': 3"
+   "detail": "{'id': 14, 'region': 'west', 'from_user': 'sup.mumbai', 'note': 'role test', 'summary': {'generated': 1796127760.2290413, 'by': 'sup.mumbai', 'region': 'west', 'incidents': [], 'open_alerts': [{'id': "
   },
   {
    "section": "handover",
    "test": "same-region officer sees it pending",
    "ok": true,
-   "detail": "{'id': 8, 'region': 'west', 'from_user': 'op.mumbai', 'note': 'Matsya Devi asked for a call back at 15:00', 'summary': {'generated': 1796116645.5646465, 'by': 'op.mumbai', 'region': 'west', 'incidents"
+   "detail": "{'id': 16, 'region': 'west', 'from_user': 'op.mumbai', 'note': 'Matsya Devi asked for a call back at 15:00', 'summary': {'generated': 1796127984.5655606, 'by': 'op.mumbai', 'region': 'west', 'incident"
   },
   {
    "section": "handover",
@@ -488,6 +488,114 @@
   {
    "section": "handover",
    "test": "unknown handover -> 404",
+   "ok": true,
+   "detail": "404"
+  },
+  {
+   "section": "transfer",
+   "test": "case created in Mumbai's region",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "transfer",
+   "test": "read-only role cannot propose",
+   "ok": true,
+   "detail": "403"
+  },
+  {
+   "section": "transfer",
+   "test": "non-owner cannot propose",
+   "ok": true,
+   "detail": "403"
+  },
+  {
+   "section": "transfer",
+   "test": "transfer to own region -> 422",
+   "ok": true,
+   "detail": "422"
+  },
+  {
+   "section": "transfer",
+   "test": "unknown region -> 422",
+   "ok": true,
+   "detail": "422"
+  },
+  {
+   "section": "transfer",
+   "test": "owner proposes transfer to Chennai",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "transfer",
+   "test": "proposing twice returns the same transfer",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "transfer",
+   "test": "receiving MRCC sees it",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "transfer",
+   "test": "receiving MRCC can review the case before accepting",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "transfer",
+   "test": "uninvolved MRCC does not see it",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "transfer",
+   "test": "sender cannot accept",
+   "ok": true,
+   "detail": "403"
+  },
+  {
+   "section": "transfer",
+   "test": "uninvolved MRCC cannot accept",
+   "ok": true,
+   "detail": "403"
+  },
+  {
+   "section": "transfer",
+   "test": "bad decision -> 422",
+   "ok": true,
+   "detail": "422"
+  },
+  {
+   "section": "transfer",
+   "test": "Chennai accepts",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "transfer",
+   "test": "case now owned by Chennai",
+   "ok": true,
+   "detail": "east"
+  },
+  {
+   "section": "transfer",
+   "test": "Mumbai keeps visibility",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "transfer",
+   "test": "deciding twice -> 409",
+   "ok": true,
+   "detail": "409"
+  },
+  {
+   "section": "transfer",
+   "test": "unknown transfer -> 404",
    "ok": true,
    "detail": "404"
   },
@@ -597,13 +705,13 @@
    "section": "search",
    "test": "probability of success never decreases, stays <= 1",
    "ok": true,
-   "detail": "0.852"
+   "detail": "0.8926"
   },
   {
    "section": "search",
    "test": "casualty found within 40 legs or POS > 0.9",
    "ok": true,
-   "detail": "found=True pos=0.852"
+   "detail": "found=True pos=0.8926"
   },
   {
    "section": "search",
@@ -777,7 +885,7 @@
    "section": "misc",
    "test": "audit hash chain intact after everything",
    "ok": true,
-   "detail": "{'ok': True, 'entries': 1441}"
+   "detail": "{'ok': True, 'entries': 2083}"
   }
  ]
 }

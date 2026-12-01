@@ -30,7 +30,7 @@
   <nav class="rail" aria-label="Main">
     <div class="rail-mark" title="Tidewatch"><span class="mark"></span></div>
     <button class="rail-btn" data-view="watch" title="Live watch"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Watch</span></button>
-    <button class="rail-btn" data-view="radar" title="Radar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></svg><span>Radar</span></button>
+    <button class="rail-btn more" data-view="radar" title="Radar (full traffic picture)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></svg><span>Radar</span></button>
     <button class="rail-btn" data-view="incidents" title="Incidents"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><span>Incidents</span></button>
     <button class="rail-btn more" data-view="live" title="Live call (advanced)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Live</span></button>
     <button class="rail-btn more" data-view="calls" title="Call library (advanced)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Calls</span></button>
@@ -44,9 +44,10 @@
   <main class="main">
     <header class="topbar">
       <div class="crumbs"><h1 id="view-title">Radar</h1><span id="region-badge" class="badge"></span></div>
+      <div id="top-pills" class="top-pills"></div>
       <div class="clocks"><span><small>UTC</small><b id="clock-utc">--:--</b></span><span hidden><b id="clock-ist"></b></span></div>
       <div class="top-actions">
-        <button id="handover-btn" class="btn ghost sm">Handover</button>
+        <button id="handover-btn" class="btn ghost sm">Hand over watch</button>
         <span id="conn" class="conn" title="Live connection"></span>
         <button id="mute-btn" class="icon-btn" title="Alarm sound on"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 010 6"/></svg></button>
         <button id="bell-btn" class="icon-btn" title="Open alerts"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/></svg><em id="bell-count" hidden>0</em></button>
@@ -57,20 +58,25 @@
 
     <div id="distress-banner" class="distress" hidden></div>
 
-    <!-- Watch: the default, minimal control-room screen -->
+    <!-- Watch: chart + case board + focus card + timeline -->
     <section class="view" id="view-watch">
-      <div class="watch">
-        <div class="watch-map-wrap"><div id="watch-map" class="map"></div></div>
-        <div class="watch-side">
-          <div class="watch-bar">
-            <div><b id="watch-status">Press start to receive calls</b></div>
-            <button id="watch-toggle" class="btn primary">Start live watch</button>
-            <button id="watch-reset" class="link">reset</button>
-          </div>
-          <div id="watch-cards" class="watch-cards">
-            <div id="watch-empty" class="watch-empty">Calls appear here as they come in.<br>The system listens, works out what happened and prepares the response.<br>You decide: <b>Send</b>, <b>Hold</b> or <b>Resolved</b>.</div>
-          </div>
+      <div class="watch2">
+        <div class="wmap">
+          <div id="watch-map" class="map"></div>
+          <div class="map-overlay tl"><div class="chips" id="watch-chips"></div></div>
+          <aside id="watch-focus" class="wfocus" hidden></aside>
         </div>
+        <aside id="watch-board" class="wboard">
+          <div class="watch-bar">
+            <b id="watch-status">Watch is off</b>
+            <button id="watch-reset" class="link">reset</button>
+            <button id="watch-toggle" class="btn primary">Start live watch</button>
+          </div>
+          <div id="board-transfers" class="btransfers"></div>
+          <div id="board-cols" class="bcols"></div>
+          <p id="board-closed" class="bclosed"></p>
+        </aside>
+        <div id="watch-timeline" class="wtimeline"></div>
       </div>
     </section>
 

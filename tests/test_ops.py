@@ -218,3 +218,36 @@ def test_drift_statistics():
     stream = np.concatenate([rng.normal(0.8, 0.05, 300), rng.normal(0.72, 0.05, 100)])
     _, alarm = cusum_lower(stream, 0.8, 0.05)
     assert alarm is not None and 300 <= alarm < 320  # fires soon after the change, not before
+
+
+def test_region_transfer_when_drift_crosses(ops, monkeypatch):
+    """A casualty off Kanyakumari in Kochi's region drifts east into Tuticorin's: the system
+    proposes a transfer, only the receiving region can accept, and the old owner keeps watching."""
+    monkeypatch.setenv("MDI_OFFLINE", "1")
+    from mdi.ops import auth, incidents
+
+    auth.create_user("op.w", "pw-123456", "W", "operator", "west")
+    auth.create_user("op.e", "pw-123456", "E", "operator", "east")
+    inc = incidents.upsert(_report("Kanni Amman", 6.0, 77.45, "LOW"), "CALLER: x", "op.w")
+    assert inc["region"] == "west"
+    t = incidents.drift_region_check(inc["id"])
+    assert t and t["to_region"] == "east" and t["status"] == "proposed"
+    assert incidents.drift_region_check(inc["id"])["id"] == t["id"]  # proposed once, not repeatedly
+    west = {"username": "op.w", "role": "operator", "region": "west"}
+    east = {"username": "op.e", "role": "operator", "region": "east"}
+    assert [x["id"] for x in incidents.transfers_for(east)] == [t["id"]]
+    with pytest.raises(PermissionError):
+        incidents.decide_transfer(t["id"], west, True)  # the sender cannot accept for the receiver
+    done = incidents.decide_transfer(t["id"], east, True)
+    assert done["status"] == "accepted" and incidents.get(inc["id"])["region"] == "east"
+    assert inc["id"] in [i["id"] for i in incidents.list_for(west)]  # previous owner keeps visibility
+    with pytest.raises(ValueError):
+        incidents.decide_transfer(t["id"], east, False)  # already decided
+
+
+def test_no_transfer_when_drift_stays_in_region(ops, monkeypatch):
+    monkeypatch.setenv("MDI_OFFLINE", "1")
+    from mdi.ops import incidents
+
+    inc = incidents.upsert(_report("Sea Hawk", 18.9, 72.5), "CALLER: x", "op")
+    assert incidents.drift_region_check(inc["id"]) is None

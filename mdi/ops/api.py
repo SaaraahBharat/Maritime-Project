@@ -267,6 +267,7 @@ def demo_reset(user: dict = Depends(EDITOR)) -> dict:
     store.execute("DELETE FROM alerts")
     store.execute("DELETE FROM grants")
     store.execute("DELETE FROM handovers")
+    store.execute("DELETE FROM transfers")
     store.audit(user["username"], "demo_reset")
     alerts.hub.send_soon({"type": "reset", "regions": None})
     return {"ok": True}
@@ -289,6 +290,41 @@ def monitoring(user: dict = Depends(auth.current_user)) -> dict:
     from mdi.ops.monitoring import live_status
 
     return live_status()
+
+
+class TransferIn(BaseModel):
+    to_region: str
+    reason: str = "transferred by the operator"
+
+
+@router.get("/api/transfers")
+def transfers(user: dict = Depends(auth.current_user)) -> list[dict]:
+    return incidents.transfers_for(user)
+
+
+@router.post("/api/incidents/{iid}/transfer")
+def transfer(iid: str, body: TransferIn, user: dict = Depends(EDITOR)) -> dict:
+    inc = _get_visible(iid, user)
+    if not auth.can_edit(user, inc["region"], iid):
+        raise HTTPException(403, "only the owning MRCC can hand this case over")
+    t = incidents.propose_transfer(iid, body.to_region, body.reason, user["username"])
+    if t is None:
+        raise HTTPException(422, "pick another MRCC region")
+    return t
+
+
+@router.post("/api/transfers/{tid}/{decision}")
+def decide_transfer(tid: int, decision: str, user: dict = Depends(EDITOR)) -> dict:
+    if decision not in ("accept", "decline"):
+        raise HTTPException(422, "accept or decline")
+    try:
+        return incidents.decide_transfer(tid, user, decision == "accept")
+    except KeyError:
+        raise HTTPException(404, "unknown transfer")
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    except ValueError as e:
+        raise HTTPException(409, str(e))
 
 
 class HandoverIn(BaseModel):
@@ -370,6 +406,7 @@ async def ws_events(ws: WebSocket):
     if user is None:
         return
     alerts.hub.clients[id(ws)] = (ws, user)
+    alerts.hub.loop = asyncio.get_running_loop()
     try:
         while True:
             await ws.receive_text()  # keep-alive pings from the client

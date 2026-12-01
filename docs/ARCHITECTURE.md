@@ -399,6 +399,7 @@ flowchart TB
     subgraph Incidents
         IN[Create / update] --> MG[Repeat-call merge<br/>MMSI, fuzzy name, same spot]
         IN --> HO[Handover between MRCCs]
+        IN --> RT[Region transfer: 6 h drift forecast<br/>mostly in another region -> propose,<br/>receiver accepts, old owner keeps view]
         IN --> HX[No-AIS-traffic check]
         IN --> SH[Shift handover summary]
     end
@@ -424,7 +425,7 @@ flowchart TB
 
 | View | File | Purpose |
 |---|---|---|
-| Watch (home) | `web/js/watch.js` | autopilot: calls in, plan, Send / Hold / Resolved, units and search heatmap |
+| Watch (home) | `web/js/watch.js` | chart (calls, ships, units, search), case board by stage, focus card with Send help / Hold / Resolved, region handover, timeline |
 | Radar | `web/js/radar.js` | AIS vessels, zones, silent vessels, vessel drawer with track |
 | Incidents | `web/js/incidents.js` | case file, evidence, inline correction, severity, SAR plan, search map |
 | Live call (More) | `web/js/live.js` | replay audio or transcript, microphone (10 languages), latency, network faults |
@@ -453,6 +454,7 @@ No build step and no internet: MapLibre is served from `web/vendor/`, the coastl
 | GET / POST | `/api/incidents/{id}/search`, `.../search/sweep` | Bayesian search map |
 | GET / POST | `/api/autopilot`, `/api/autopilot/start`, `/api/autopilot/stop`, `/api/demo/reset` | autopilot |
 | GET / POST | `/api/alerts`, `/api/alerts/{id}/ack`, `/api/handover`, `/api/audit` | alerts, handover, audit |
+| GET / POST | `/api/transfers`, `/api/incidents/{id}/transfer`, `/api/transfers/{id}/accept\|decline` | region transfer between MRCCs |
 | GET | `/api/metrics`, `/api/report/{name}`, `/api/monitoring` | Models page data, live drift |
 | WS | `/ws/events` | alerts, incidents, plans, dispatch, search (token sent as first message) |
 | WS | `/ws/live` | live call stream: replay or microphone frames |

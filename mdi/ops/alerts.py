@@ -54,6 +54,7 @@ class Hub:
 
     def __init__(self) -> None:
         self.clients: dict[int, tuple[object, dict]] = {}  # id(websocket) -> (websocket, user)
+        self.loop: asyncio.AbstractEventLoop | None = None  # the server's loop, for events raised in worker threads
 
     async def send(self, event: dict) -> None:
         msg = json.dumps(event, default=str)
@@ -72,8 +73,9 @@ class Hub:
     def send_soon(self, event: dict) -> None:
         try:
             asyncio.get_running_loop().create_task(self.send(event))
-        except RuntimeError:  # called outside the event loop (tests, scripts)
-            pass
+        except RuntimeError:  # worker thread (asyncio.to_thread) or outside the server (tests, scripts)
+            if self.loop is not None and self.loop.is_running():
+                asyncio.run_coroutine_threadsafe(self.send(event), self.loop)
 
 
 hub = Hub()

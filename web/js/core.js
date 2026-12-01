@@ -236,7 +236,7 @@ document.addEventListener("DOMContentLoaded", () => {
     catch (x) { $("#login-error").textContent = x.message; $("#login-error").hidden = false; }
     btn.disabled = false;
   });
-  $("#logout-btn").onclick = () => signOut();
+  $("#logout-btn").onclick = () => { signOut(); location.reload(); };  // a fresh page: no state from the previous officer
   $("#theme-btn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   $("#bell-btn").onclick = () => { $("#alerts-panel").hidden = !$("#alerts-panel").hidden; };
   $("#alerts-x").onclick = () => ($("#alerts-panel").hidden = true);

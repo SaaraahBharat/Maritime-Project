@@ -294,6 +294,51 @@ def t_handover(tokens):
     check("handover", "unknown handover -> 404", s == 404, s)
 
 
+def t_transfer(tokens):
+    """Region transfer: a case drifting out of one MRCC's region is handed to the next MRCC."""
+    mum, che, pb = tokens["op.mumbai"], tokens["op.chennai"], tokens["op.portblair"]
+    rep = {"fields": {"vessel_name": {"value": "Kanni Amman", "confidence": 0.9},
+                      "position": {"value": {"lat": 6.0, "lon": 77.45}, "confidence": 0.9}},
+           "severity": "LOW", "missing_fields": [], "call_status": "active"}
+    s, inc = http("/api/incidents", {"report": rep, "transcript": "CALLER: brutal transfer test"}, mum)
+    check("transfer", "case created in Mumbai's region", s == 200 and inc["region"] == "west", s)
+    iid = inc["id"]
+    s, _ = http(f"/api/incidents/{iid}/transfer", {"to_region": "east"}, tokens["navy.liaison"])
+    check("transfer", "read-only role cannot propose", s == 403, s)
+    s, _ = http(f"/api/incidents/{iid}/transfer", {"to_region": "east"}, che)
+    check("transfer", "non-owner cannot propose", s == 403, s)
+    s, _ = http(f"/api/incidents/{iid}/transfer", {"to_region": "west"}, mum)
+    check("transfer", "transfer to own region -> 422", s == 422, s)
+    s, _ = http(f"/api/incidents/{iid}/transfer", {"to_region": "atlantis"}, mum)
+    check("transfer", "unknown region -> 422", s == 422, s)
+    s, t = http(f"/api/incidents/{iid}/transfer", {"to_region": "east", "reason": "brutal test"}, mum)
+    check("transfer", "owner proposes transfer to Chennai", s == 200 and t["status"] == "proposed", s)
+    s, t2 = http(f"/api/incidents/{iid}/transfer", {"to_region": "east"}, mum)
+    check("transfer", "proposing twice returns the same transfer", s == 200 and t2["id"] == t["id"], s)
+    s, lst = http("/api/transfers", token=che)
+    check("transfer", "receiving MRCC sees it", s == 200 and any(x["id"] == t["id"] for x in lst), s)
+    s, _ = http(f"/api/incidents/{iid}", token=che)
+    check("transfer", "receiving MRCC can review the case before accepting", s == 200, s)
+    s, lst = http("/api/transfers", token=pb)
+    check("transfer", "uninvolved MRCC does not see it", s == 200 and not any(x["id"] == t["id"] for x in lst), s)
+    s, _ = http(f"/api/transfers/{t['id']}/accept", {}, mum)
+    check("transfer", "sender cannot accept", s == 403, s)
+    s, _ = http(f"/api/transfers/{t['id']}/accept", {}, pb)
+    check("transfer", "uninvolved MRCC cannot accept", s == 403, s)
+    s, _ = http(f"/api/transfers/{t['id']}/maybe", {}, che)
+    check("transfer", "bad decision -> 422", s == 422, s)
+    s, r = http(f"/api/transfers/{t['id']}/accept", {}, che)
+    check("transfer", "Chennai accepts", s == 200 and r["status"] == "accepted", s)
+    s, after = http(f"/api/incidents/{iid}", token=che)
+    check("transfer", "case now owned by Chennai", s == 200 and after["region"] == "east", after and after.get("region"))
+    s, _ = http(f"/api/incidents/{iid}", token=mum)
+    check("transfer", "Mumbai keeps visibility", s == 200, s)
+    s, _ = http(f"/api/transfers/{t['id']}/decline", {}, che)
+    check("transfer", "deciding twice -> 409", s == 409, s)
+    s, _ = http("/api/transfers/99999/accept", {}, che)
+    check("transfer", "unknown transfer -> 404", s == 404, s)
+
+
 def t_radar(tok):
     s, v = http("/api/vessels", token=tok)
     check("radar", "vessel list", s == 200 and v["count"] > 50, s)
@@ -353,6 +398,7 @@ def main():
     print("load");        t_concurrency(tok)
     print("radar");       t_radar(tok)
     print("handover");    t_handover(tokens)
+    print("transfer");    t_transfer(tokens)
     print("autopilot");   incs = t_autopilot(tokens["op.mumbai"])
     print("decisions");   iid = t_decisions(tokens["op.mumbai"], incs)
     print("search");      t_search(tokens["op.mumbai"], iid)

@@ -18,6 +18,7 @@ be scored, not just watched.
 from __future__ import annotations
 
 import json
+import sys
 import subprocess
 import tempfile
 from pathlib import Path
@@ -95,6 +96,15 @@ CALLS = [
                  "degrees zero five minutes east. Confirm. Remain on scene and launch your rescue boat. Over."),
         ("CALLER", "Affirmative. [p] Launching rescue boat now. [p] We can see four men in the water. Over."),
     ], "gold": {"vessel": "Coral Star", "pob": 18, "incident_types": ["collision", "capsizing"], "lat": 11.0, "lon": 80.0833, "severity": 4}},
+    # off Kanyakumari, just inside Kochi's region: the drift carries it into Tuticorin's (region transfer demo)
+    {"id": "demo-07", "caller": "fisher", "turns": [
+        ("CALLER", "Pan pan, pan pan, pan pan. This is fishing boat Kanni Amman, Kanni Amman. [p] Our engine has failed and we are drifting. "
+                   "[p] Position zero six degrees zero zero minutes north, zero seven seven degrees two seven minutes east. "
+                   "[p] Five persons on board, nobody injured. Over."),
+        ("MRCC", "Kanni Amman, this is MRSC Kochi. I read your position zero six degrees zero zero minutes north, zero seven seven "
+                 "degrees two seven minutes east, engine failure and drifting, five persons on board. Confirm, over."),
+        ("CALLER", "Affirmative. [p] The current is pushing us east. [p] We need a tow. Over."),
+    ], "gold": {"vessel": "Kanni Amman", "pob": 5, "incident_types": ["engine_failure"], "lat": 6.0, "lon": 77.45, "severity": 1}},
 ]
 
 
@@ -183,6 +193,12 @@ def main() -> None:
         for i, (spk, text) in enumerate(call["turns"]):
             style = "mrcc" if spk == "MRCC" else call["caller"]
             clean = turn_text(text)
+            wav = OUT / f"{call['id']}_t{i:02d}.wav"
+            if wav.exists() and "--force" not in sys.argv:  # keep audio already made; only synthesise new calls
+                y = sf.read(wav, dtype="float32")[0]
+                turns.append({"speaker": spk, "lang": call.get("lang", "en") if spk == "CALLER" else "en", "text": clean, "wav": str(wav)})
+                full += [y, np.zeros(int(0.6 * SR), np.float32)]
+                continue
             x = speak_mixed(text, style) if isinstance(text, list) else speak(text, style)
             if spk == "MRCC":
                 y = radio(x, None, rng, snr_db=26.0, bg_snr_db=0)

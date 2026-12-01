@@ -6,6 +6,7 @@ confidence, so the operator can verify it and nothing is invented.
 
 from __future__ import annotations
 
+import difflib
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -272,8 +273,14 @@ class Pipeline:
         # 4. Several vessels (collision, relay): keep every party, attach POB to the nearest name before it.
         names: dict[str, dict] = {}
         for e in by.get("VESSEL", []):
-            names.setdefault(e["name"].lower(), {"name": e["name"], "start": e["start"],
-                                                 "self": safety.is_self_identification(transcript, e["start"])})
+            key = e["name"].lower()
+            if _speaker_at(transcript, e["start"]) == "MRCC":  # the MRCC side names the casualty, it is not a party
+                continue
+            # one vessel heard two ways (ASR "Karni Amman" vs read-back "Kanni Amman") is not two parties
+            if any(difflib.SequenceMatcher(None, key, k).ratio() >= 0.8 for k in names if k != key):
+                continue
+            names.setdefault(key, {"name": e["name"], "start": e["start"],
+                                   "self": safety.is_self_identification(transcript, e["start"])})
         if len(names) > 1:
             parties = sorted(names.values(), key=lambda d: d["start"])
             main = rep.fields["vessel_name"].value.lower() if "vessel_name" in rep.fields else None
@@ -282,7 +289,7 @@ class Pipeline:
                 if before:
                     before[-1].setdefault("pob", parse_count(pob["text"]))
             rep.parties = [{"name": d["name"], "pob": d.get("pob"),
-                            "role": "in distress" if d["name"].lower() == main
+                            "role": "in distress" if main and difflib.SequenceMatcher(None, d["name"].lower(), main).ratio() >= 0.8
                             else ("relaying station" if rep.call_status == "relay" and d["self"] else "other vessel")}
                            for d in parties]
             if re.search(r"\bcollid|\bcollision|\bhit by\b|\bstruck\b", caller, re.I):

@@ -167,6 +167,8 @@ class Autopilot:
                 d["rerouted"] = True
         set_plan(iid, p)
         await self.emit({"type": "plan", "incident_id": iid, "plan": p})
+        if plausible:
+            await asyncio.to_thread(incidents.drift_region_check, iid)
 
     # --- decisions -----------------------------------------------------------------
     def decide(self, iid: str, action: str, user: str) -> dict:

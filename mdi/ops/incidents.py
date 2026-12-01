@@ -258,3 +258,95 @@ def accept_handover(hid: int, user: dict) -> dict:
     store.audit(user["username"], "handover_accept", str(hid), {"from": h["from_user"]})
     alerts.hub.send_soon({"type": "handover", "id": hid, "accepted_by": user["username"], "regions": [h["region"]]})
     return get_handover(hid)
+
+
+# --- region transfer: a casualty that drifts into another MRCC's region ------------------
+
+TRANSFER_HORIZON_H = 6.0
+TRANSFER_MIN_SHARE = 0.5
+
+
+def drift_region_check(iid: str) -> dict | None:
+    """Project the drift TRANSFER_HORIZON_H hours ahead; if most of it lies in another
+    MRCC's region, propose handing the case over to that MRCC (once per target)."""
+    from mdi.response import engine
+
+    inc = get(iid)
+    if inc is None or inc["lat"] is None or inc["status"] == "closed":
+        return None
+    try:
+        from mdi.api import conditions
+        cond = conditions(round(inc["lat"], 2), round(inc["lon"], 2))
+    except Exception:
+        cond = {"wind_kn": 15.0, "wind_from_deg": 240.0, "current_kn": 0.6, "current_to_deg": 60.0}
+    pts = engine.drift_particles(inc["lat"], inc["lon"], TRANSFER_HORIZON_H, cond, None, 0.5, n=300, seed=3)
+    counts: dict[str, int] = {}
+    for lat, lon in pts:
+        z = next((z for z in zones.ZONES if zones._contains(z[3], lon, lat)), None)
+        if z:
+            counts[z[1]] = counts.get(z[1], 0) + 1
+    if not counts:
+        return None
+    region, n = max(counts.items(), key=lambda kv: kv[1])
+    share = n / len(pts)
+    if region == inc["region"] or share < TRANSFER_MIN_SHARE:
+        return None
+    return propose_transfer(iid, region, f"drifting into {zones.REGIONS.get(region, region)}'s region: "
+                                         f"{share:.0%} of the {TRANSFER_HORIZON_H:.0f} h drift forecast lies there", "system")
+
+
+def propose_transfer(iid: str, to_region: str, reason: str, by_user: str) -> dict | None:
+    inc = get(iid)
+    if inc is None or to_region == inc["region"] or to_region not in zones.REGIONS:
+        return None
+    open_t = store.rows("SELECT * FROM transfers WHERE incident_id=? AND status='proposed'", (iid,))
+    if open_t:
+        return dict(open_t[0])
+    tid = store.execute("INSERT INTO transfers (incident_id, from_region, to_region, reason, created, by_user) VALUES (?,?,?,?,?,?)",
+                        (iid, inc["region"], to_region, reason, time.time(), by_user))
+    for u in store.rows("SELECT username FROM users WHERE region=?", (to_region,)):  # receiver can review the case first
+        store.execute("INSERT OR REPLACE INTO grants VALUES (?,?,?,?)", (u["username"], iid, "transfer review", time.time()))
+    store.audit(by_user, "transfer_propose", iid, {"to": to_region, "reason": reason})
+    alerts.raise_alert("URGENT", "transfer", f"Hand over {inc['vessel'] or iid} to {zones.REGIONS[to_region]}? {reason}",
+                       iid, [inc["region"], to_region])
+    alerts.hub.send_soon({"type": "transfer", "incident_id": iid, "transfer_id": tid, "regions": [inc["region"], to_region]})
+    return dict(store.rows("SELECT * FROM transfers WHERE id=?", (tid,))[0])
+
+
+def decide_transfer(tid: int, user: dict, accept: bool) -> dict:
+    """The receiving MRCC accepts (case changes owner; the old MRCC keeps visibility) or declines."""
+    r = store.rows("SELECT * FROM transfers WHERE id=?", (tid,))
+    if not r:
+        raise KeyError(tid)
+    t = dict(r[0])
+    if t["status"] != "proposed":
+        raise ValueError(f"transfer already {t['status']}")
+    if user["region"] not in (t["to_region"], "hq"):
+        raise PermissionError(f"only {zones.REGIONS.get(t['to_region'], t['to_region'])} can accept this case")
+    now = time.time()
+    store.execute("UPDATE transfers SET status=?, decided_by=?, decided=? WHERE id=?",
+                  ("accepted" if accept else "declined", user["username"], now, tid))
+    if accept:
+        store.execute("UPDATE incidents SET region=?, updated=? WHERE id=?", (t["to_region"], now, t["incident_id"]))
+        for u in store.rows("SELECT username FROM users WHERE region=?", (t["from_region"],)):  # previous owner keeps watching
+            store.execute("INSERT OR REPLACE INTO grants VALUES (?,?,?,?)", (u["username"], t["incident_id"], "previous owner", now))
+        for a in store.rows("SELECT id FROM alerts WHERE incident_id=? AND rule='transfer' AND acked_by IS NULL", (t["incident_id"],)):
+            alerts.acknowledge(a["id"], user["username"])
+    store.audit(user["username"], "transfer_accept" if accept else "transfer_decline", t["incident_id"],
+                {"from": t["from_region"], "to": t["to_region"]})
+    alerts.hub.send_soon({"type": "transfer", "incident_id": t["incident_id"], "transfer_id": tid,
+                          "status": "accepted" if accept else "declined", "regions": [t["from_region"], t["to_region"]]})
+    return dict(store.rows("SELECT * FROM transfers WHERE id=?", (tid,))[0])
+
+
+def transfers_for(user: dict) -> list[dict]:
+    q = "SELECT * FROM transfers WHERE status='proposed'"
+    rows = [dict(r) for r in store.rows(q + " ORDER BY created DESC")]
+    out = []
+    for r in rows:
+        if user["region"] == "hq" or user["region"] in (r["from_region"], r["to_region"]):
+            inc = get(r["incident_id"]) or {}
+            r.update(vessel=inc.get("vessel"), severity=inc.get("severity"),
+                     from_name=zones.REGIONS.get(r["from_region"], r["from_region"]), to_name=zones.REGIONS.get(r["to_region"], r["to_region"]))
+            out.append(r)
+    return out
