@@ -35,6 +35,7 @@ class Autopilot:
         self.handled = 0
         self.user = SYSTEM_USER
         self.last_sweep: dict[str, float] = {}
+        self.call_task: asyncio.Task | None = None
 
     # --- broadcast ---------------------------------------------------------------
     async def emit(self, ev: dict) -> None:
@@ -72,6 +73,13 @@ class Autopilot:
         store.audit("autopilot", "autopilot_start", "", {"queue": len(self.queue)})
         return self.status()
 
+    def end_call(self, user: str) -> dict:
+        """The operator ends the call in progress now; what was heard so far stays with the incident."""
+        if self.call_task and not self.call_task.done():
+            store.audit(user, "end_call", self.current or "")
+            self.call_task.cancel()
+        return self.status()
+
     def stop(self, cancel: bool = False) -> dict:
         """Pause after the current call; cancel=True also abandons the call in progress."""
         self.running = False
@@ -85,8 +93,13 @@ class Autopilot:
         await self.emit({"type": "autopilot", "status": self.status()})
         while self.running and self.queue:
             cid = self.queue.pop(0)
+            self.call_task = asyncio.get_running_loop().create_task(self._handle_call(cid))
             try:
-                await self._handle_call(cid)
+                await self.call_task
+            except asyncio.CancelledError:
+                if self.task and self.task.cancelling():  # the whole watch was stopped (reset)
+                    raise
+                await self.emit({"type": "autocall", "call_id": cid, "event": {"type": "ended", "by": "operator", "t": 0}})
             except Exception as e:  # one bad call must not stop the watch
                 await self.emit({"type": "autocall", "call_id": cid, "event": {"type": "error", "message": str(e)}})
             self.current = None

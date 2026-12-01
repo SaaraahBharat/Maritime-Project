@@ -85,24 +85,23 @@ function renderStats() {
 
 async function openVessel(mmsi) {
   R.selected = mmsi;
-  const d = await api(`/api/vessels/${mmsi}`);
+  const d = await api(`/api/vessels/${mmsi}/card`);
   R.map.getSource("track").setData({ type: "Feature", geometry: { type: "LineString", coordinates: d.track.map(([a, b]) => [b, a]) } });
-  const status = d.dark ? `AIS dark · silent ${Math.round(d.age_s / 60)} min` : d.status.replace("_", " ");
-  const dotc = d.dark ? "var(--unknown)" : d.status === "in_distress" ? "var(--critical)" : "var(--low)";
+  const dotc = d.dark ? "var(--unknown)" : d.status.startsWith("In distress") ? "var(--critical)" : "var(--low)";
+  const n = d.nearest_incident;
   $("#drawer-body").innerHTML = `
-    <div class="v-head"><div><small>${esc(VTYPES[d.vtype] || d.vtype)} · ${esc(d.flag)}</small><h2>${esc(d.name)}</h2>
-      <small><span class="status-dot" style="background:${dotc}"></span>${esc(status)}</small></div></div>
-    <div class="kv">
-      <div><small>MMSI</small><b class="mono">${esc(d.mmsi)}</b></div><div><small>Zone</small><b>${esc(d.zone || "–")}</b></div>
-      <div><small>Speed</small><b>${d.sog.toFixed(1)} kn</b></div><div><small>Course</small><b>${Math.round(d.cog)}°</b></div>
-      <div><small>Position</small><b class="mono" style="font-size:11.5px">${fmtPos(d)}</b></div><div><small>Length</small><b>${d.length_m ? d.length_m + " m" : "–"}</b></div>
-      <div><small>Destination</small><b>${esc(d.destination)}</b></div><div><small>Last report</small><b>${ago(d.last_seen)} ago</b></div>
+    <div class="ship-head"><div><h2>${esc(d.name)}</h2><small>${esc(d.subtitle)}</small></div></div>
+    <p class="ship-sentence">${esc(d.sentence)}</p>
+    <div class="ship-rows">
+      <div><span>Status</span><b><i class="status-dot" style="background:${dotc}"></i>${esc(d.status)}</b></div>
+      <div><span>Last heard</span><b>${esc(d.last_heard)}</b></div>
+      <div><span>Going to</span><b>${esc(d.going_to)}</b></div>
+      <div><span>Area</span><b>${esc(d.area)}</b></div>
     </div>
-    ${d.dark ? `<div class="note crit">Transponder silent for more than 30 minutes at sea. Last track shown; consider a DSC call or aircraft check.</div>` : ""}
-    ${d.incident_id ? `<div class="section"><h3>Linked incident</h3><div class="rows"><div class="row click" data-open="${esc(d.incident_id)}"><span class="grow">${esc(d.incident_id)}</span><small>open →</small></div></div></div>` : ""}
-    <div class="section"><h3>Track</h3><div class="muted" style="font-size:12.5px">${d.track.length} reports over the last ${Math.round((Date.now() / 1000 - (d.track_start || Date.now() / 1000)) / 3600)} h</div></div>
-    ${d.nearby_incidents.length ? `<div class="section"><h3>Incidents within 60 nm</h3><div class="rows">${d.nearby_incidents.map((i) =>
-      `<div class="row click" data-open="${esc(i.id)}"><span class="pill ${SEV_BY_LEVEL[i.severity] || "UNKNOWN"}">${SEV_BY_LEVEL[i.severity] || "?"}</span><span class="grow">${esc(i.vessel || i.id)}</span></div>`).join("")}</div></div>` : ""}`;
+    ${n ? `<div class="btn-row"><button class="btn primary" data-open="${esc(n.incident_id)}">Open ${esc(n.vessel)}</button></div>` : ""}
+    <p class="ship-source">${esc(d.source)}</p>
+    <details class="ship-tech"><summary>Technical details</summary>
+      MMSI ${esc(d.technical.mmsi)} · flag ${esc(d.technical.flag)} · course ${d.technical.course_deg}° · speed ${d.technical.speed_kn} kn${d.technical.length_m ? ` · ${d.technical.length_m} m` : ""} · ${fmtPos(d)}</details>`;
   $("#drawer").hidden = false;
 }
 

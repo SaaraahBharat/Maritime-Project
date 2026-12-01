@@ -96,6 +96,14 @@ def near(lat: float, lon: float, radius_nm: float = 30.0, user: dict = Depends(a
     return fleet().near(lat, lon, radius_nm)
 
 
+@router.get("/api/vessels/{mmsi}/card")
+def vessel_card(mmsi: str, user: dict = Depends(auth.current_user)) -> dict:
+    d = fleet().plain(mmsi, incidents.list_for(user))
+    if d is None:
+        raise HTTPException(404, "unknown MMSI")
+    return d
+
+
 @router.get("/api/vessels/{mmsi}")
 def vessel(mmsi: str, user: dict = Depends(auth.current_user)) -> dict:
     d = fleet().detail(mmsi)
@@ -184,6 +192,13 @@ async def autopilot_start(body: AutopilotIn, user: dict = Depends(EDITOR)) -> di
     from mdi.ops.autopilot import pilot
 
     return pilot.start(body.interval_s, body.call_ids, user)
+
+
+@router.post("/api/autopilot/end-call")
+def autopilot_end_call(user: dict = Depends(EDITOR)) -> dict:
+    from mdi.ops.autopilot import pilot
+
+    return pilot.end_call(user["username"])
 
 
 @router.post("/api/autopilot/stop")
@@ -275,9 +290,33 @@ def monitoring(user: dict = Depends(auth.current_user)) -> dict:
     return live_status()
 
 
+class HandoverIn(BaseModel):
+    note: str = ""
+
+
 @router.get("/api/handover")
 def handover(user: dict = Depends(auth.current_user)) -> dict:
-    return incidents.handover_summary(user)
+    """The summary the outgoing officer reviews, plus any handover waiting for this officer."""
+    s = incidents.handover_summary(user)
+    s["pending"] = incidents.pending_handover(user)
+    return s
+
+
+@router.post("/api/handover")
+def handover_start(body: HandoverIn, user: dict = Depends(EDITOR)) -> dict:
+    return incidents.start_handover(user, body.note)
+
+
+@router.post("/api/handover/{hid}/accept")
+def handover_accept(hid: int, user: dict = Depends(EDITOR)) -> dict:
+    try:
+        return incidents.accept_handover(hid, user)
+    except KeyError:
+        raise HTTPException(404, "unknown handover")
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    except ValueError as e:
+        raise HTTPException(409, str(e))
 
 
 # --- alerts / audit --------------------------------------------------------------------

@@ -64,6 +64,11 @@ function renderCard(c) {
       : `<ul class="wunits">${units}${ships}</ul>${p.search ? `<p class="wmeta">Search ${p.search.r90_nm} nm around the drift point · drifted ${p.search.drift_nm} nm in 1 h</p>` : ""}${searchLine(c.search)}<p class="wsay"><span>Tell the caller</span>${esc(p.advice)}</p>${p.sar ? `<details class="sar-wrap"${c.sarOpen ? " open" : ""}><summary>Full SAR plan</summary>${sarHtml(p.sar)}</details>` : ""}`;
   }
   const b = el.querySelector(".wbtns");
+  if (c.status === "incoming" && canEdit()) {
+    b.innerHTML = `<button class="btn danger-ghost" data-endcall>End call</button>`;
+    return;
+  }
+  if (!canEdit()) { b.innerHTML = c.incident ? `<button class="link" data-open="${esc(c.incident)}">details</button>` : ""; return; }
   if (!c.incident || c.status === "closed") { b.innerHTML = c.status === "closed" ? `<span class="muted">Closed</span>` : ""; return; }
   const canSend = p && (p.units || []).length && !["assigned", "on_scene"].includes(c.status);
   b.innerHTML = `${canSend ? `<button class="btn primary" data-act="send">Send</button>` : ""}
@@ -97,6 +102,11 @@ function onAutocall(ev) {
     c.el.querySelector(".wclock").textContent = fmtClock((Date.now() - c.start) / 1000);
   }
   if (e.type === "error") toast("Call could not be processed: " + e.message, "WARNING");
+  if (e.type === "ended") {
+    c.status = c.incident ? "analysed" : "closed"; clearInterval(c.timer);
+    c.lines.push({ speaker: "MRCC", text: "Call ended by the operator." });
+    if (W.audio) W.audio.pause();
+  }
   renderCard(c);
 }
 
@@ -219,6 +229,10 @@ VIEWS.watch = {
       setWatchStatus(await api("/api/autopilot"));
     };
     $("#watch-cards").addEventListener("click", async (e) => {
+      if (e.target.closest("[data-endcall]")) {
+        try { await api("/api/autopilot/end-call", { method: "POST", body: {} }); toast("Call ended"); } catch (x) { toast(x.message, "WARNING"); }
+        return;
+      }
       const b = e.target.closest("[data-act]");
       if (!b) return;
       const c = Object.values(W.cards).find((x) => x.el.contains(b));

@@ -1,0 +1,783 @@
+{
+ "tests": 129,
+ "passed": 129,
+ "failed": 0,
+ "seconds": 604,
+ "failures": [],
+ "results": [
+  {
+   "section": "auth",
+   "test": "login op.mumbai",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "auth",
+   "test": "login sup.mumbai",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "auth",
+   "test": "login op.chennai",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "auth",
+   "test": "login sup.chennai",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "auth",
+   "test": "login op.portblair",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "auth",
+   "test": "login admin.hq",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "auth",
+   "test": "login navy.liaison",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "auth",
+   "test": "login auditor",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "auth",
+   "test": "wrong password rejected",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "section": "auth",
+   "test": "unknown user rejected",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "section": "auth",
+   "test": "tampered token rejected",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "section": "auth",
+   "test": "no token -> 401 /api/incidents",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "section": "auth",
+   "test": "no token -> 401 /api/alerts",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "section": "auth",
+   "test": "no token -> 401 /api/vessels",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "section": "auth",
+   "test": "no token -> 401 /api/autopilot",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "section": "auth",
+   "test": "no token -> 401 /api/handover",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "section": "auth",
+   "test": "no token -> 401 /api/audit",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "section": "auth",
+   "test": "no token -> 401 /api/monitoring",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "section": "auth",
+   "test": "SQL-injection username rejected",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "section": "roles",
+   "test": "op.mumbai start autopilot allowed",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "roles",
+   "test": "op.mumbai start handover allowed",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "roles",
+   "test": "op.mumbai audit log denied",
+   "ok": true,
+   "detail": "403"
+  },
+  {
+   "section": "roles",
+   "test": "sup.mumbai start autopilot allowed",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "roles",
+   "test": "sup.mumbai start handover allowed",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "roles",
+   "test": "sup.mumbai audit log denied",
+   "ok": true,
+   "detail": "403"
+  },
+  {
+   "section": "roles",
+   "test": "admin.hq start autopilot allowed",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "roles",
+   "test": "admin.hq start handover allowed",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "roles",
+   "test": "admin.hq audit log allowed",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "roles",
+   "test": "navy.liaison start autopilot denied",
+   "ok": true,
+   "detail": "403"
+  },
+  {
+   "section": "roles",
+   "test": "navy.liaison start handover denied",
+   "ok": true,
+   "detail": "403"
+  },
+  {
+   "section": "roles",
+   "test": "navy.liaison audit log denied",
+   "ok": true,
+   "detail": "403"
+  },
+  {
+   "section": "roles",
+   "test": "auditor start autopilot denied",
+   "ok": true,
+   "detail": "403"
+  },
+  {
+   "section": "roles",
+   "test": "auditor start handover denied",
+   "ok": true,
+   "detail": "403"
+  },
+  {
+   "section": "roles",
+   "test": "auditor audit log allowed",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "fuzz",
+   "test": "extract: empty",
+   "ok": true,
+   "detail": "200 {'fields': {}, 'severity': 'UNKNOWN', 'severity_proba': {}, 'severity_90pct_set'"
+  },
+  {
+   "section": "fuzz",
+   "test": "extract: whitespace",
+   "ok": true,
+   "detail": "200 {'fields': {}, 'severity': 'UNKNOWN', 'severity_proba': {}, 'severity_90pct_set'"
+  },
+  {
+   "section": "fuzz",
+   "test": "extract: caller only",
+   "ok": true,
+   "detail": "200 {'fields': {}, 'severity': 'UNKNOWN', 'severity_proba': {}, 'severity_90pct_set'"
+  },
+  {
+   "section": "fuzz",
+   "test": "extract: huge 120k",
+   "ok": true,
+   "detail": "200 {'fields': {'incident_types': {'value': ['flooding', 'man_overboard'], 'confiden"
+  },
+  {
+   "section": "fuzz",
+   "test": "extract: unicode soup",
+   "ok": true,
+   "detail": "200 {'fields': {'incident_types': {'value': ['capsizing'], 'confidence': 0.026, 'evi"
+  },
+  {
+   "section": "fuzz",
+   "test": "extract: emoji",
+   "ok": true,
+   "detail": "200 {'fields': {}, 'severity': 'UNKNOWN', 'severity_proba': {}, 'severity_90pct_set'"
+  },
+  {
+   "section": "fuzz",
+   "test": "extract: html",
+   "ok": true,
+   "detail": "200 {'fields': {'incident_types': {'value': ['fire'], 'confidence': 1.0, 'evidence':"
+  },
+  {
+   "section": "fuzz",
+   "test": "extract: sql",
+   "ok": true,
+   "detail": "200 {'fields': {'vessel_name': {'value': \"');\", 'confidence': 0.984, 'evidence': \"')"
+  },
+  {
+   "section": "fuzz",
+   "test": "extract: numbers only",
+   "ok": true,
+   "detail": "200 {'fields': {'mmsi': {'value': '123456789', 'confidence': 0.538, 'evidence': '1 2"
+  },
+  {
+   "section": "fuzz",
+   "test": "extract: impossible position",
+   "ok": true,
+   "detail": "200 {'fields': {'incident_types': {'value': ['fire'], 'confidence': 0.041, 'evidence"
+  },
+  {
+   "section": "fuzz",
+   "test": "extract: control chars",
+   "ok": true,
+   "detail": "200 {'fields': {}, 'severity': 'UNKNOWN', 'severity_proba': {}, 'severity_90pct_set'"
+  },
+  {
+   "section": "fuzz",
+   "test": "extract: prompt injection",
+   "ok": true,
+   "detail": "200 {'fields': {'vessel_name': {'value': 'set', 'confidence': 0.652, 'evidence': 'se"
+  },
+  {
+   "section": "fuzz",
+   "test": "prompt injection cannot lower severity",
+   "ok": true,
+   "detail": "CRITICAL"
+  },
+  {
+   "section": "fuzz",
+   "test": "locate (999,999)",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "fuzz",
+   "test": "locate (-91,0)",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "fuzz",
+   "test": "locate (0,181)",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "fuzz",
+   "test": "locate (13.0,80.5)",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "fuzz",
+   "test": "locate (0,0)",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "fuzz",
+   "test": "locate bad query lat=abc&lon=1",
+   "ok": true,
+   "detail": "422"
+  },
+  {
+   "section": "fuzz",
+   "test": "locate bad query lat=&lon=",
+   "ok": true,
+   "detail": "422"
+  },
+  {
+   "section": "fuzz",
+   "test": "locate bad query lat=1e999&lon=1",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "fuzz",
+   "test": "response bad body []",
+   "ok": true,
+   "detail": "422"
+  },
+  {
+   "section": "fuzz",
+   "test": "response bad body ['lat', 'lon']",
+   "ok": true,
+   "detail": "422"
+  },
+  {
+   "section": "fuzz",
+   "test": "response bad body ['lat', 'lon', 'hours']",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "fuzz",
+   "test": "response bad body ['lat', 'lon', 'hours']",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "fuzz",
+   "test": "unknown incident -> 404",
+   "ok": true,
+   "detail": "404"
+  },
+  {
+   "section": "fuzz",
+   "test": "unknown vessel -> 404",
+   "ok": true,
+   "detail": "404"
+  },
+  {
+   "section": "fuzz",
+   "test": "ack unknown alert does not crash",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "fuzz",
+   "test": "malformed JSON -> 422",
+   "ok": true,
+   "detail": "422"
+  },
+  {
+   "section": "pipeline",
+   "test": "300 garbled transcripts: no crash",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "section": "pipeline",
+   "test": "300 garbled transcripts: no impossible position",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "section": "load",
+   "test": "200 extractions, 40 at once: all 200 (13.0s)",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "load",
+   "test": "8 live calls at once (transcript replay): all finish (12.7s)",
+   "ok": true,
+   "detail": "['done', 'done', 'done', 'done', 'done', 'done', 'done', 'done']"
+  },
+  {
+   "section": "load",
+   "test": "events socket with a bad token is closed",
+   "ok": true,
+   "detail": "4401"
+  },
+  {
+   "section": "radar",
+   "test": "vessel list",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "radar",
+   "test": "25 ship cards: plain fields present",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "section": "radar",
+   "test": "silent vessels listed",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "radar",
+   "test": "ships near a position sorted by distance",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "handover",
+   "test": "outgoing officer starts handover",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "handover",
+   "test": "own handover not shown as pending to self",
+   "ok": true,
+   "detail": "{'id': 6, 'region': 'west', 'from_user': 'sup.mumbai', 'note': 'role test', 'summary': {'generated': 1796116370.5803082, 'by': 'sup.mumbai', 'region': 'west', 'incidents': [], 'open_alerts': [{'id': 3"
+  },
+  {
+   "section": "handover",
+   "test": "same-region officer sees it pending",
+   "ok": true,
+   "detail": "{'id': 8, 'region': 'west', 'from_user': 'op.mumbai', 'note': 'Matsya Devi asked for a call back at 15:00', 'summary': {'generated': 1796116645.5646465, 'by': 'op.mumbai', 'region': 'west', 'incidents"
+  },
+  {
+   "section": "handover",
+   "test": "other region does not see it",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "section": "handover",
+   "test": "cannot accept own handover",
+   "ok": true,
+   "detail": "403"
+  },
+  {
+   "section": "handover",
+   "test": "other region cannot accept",
+   "ok": true,
+   "detail": "403"
+  },
+  {
+   "section": "handover",
+   "test": "incoming officer accepts",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "handover",
+   "test": "accepting twice -> 409",
+   "ok": true,
+   "detail": "409"
+  },
+  {
+   "section": "handover",
+   "test": "unknown handover -> 404",
+   "ok": true,
+   "detail": "404"
+  },
+  {
+   "section": "autopilot",
+   "test": "start",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "autopilot",
+   "test": "double start keeps one loop",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "autopilot",
+   "test": "first call is being processed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "autopilot",
+   "test": "end call mid-call",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "autopilot",
+   "test": "ended call counts as handled, watch continues",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "autopilot",
+   "test": "second call completes after the ended one",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "autopilot",
+   "test": "incidents created",
+   "ok": true,
+   "detail": "1"
+  },
+  {
+   "section": "autopilot",
+   "test": "start/stop spam: server healthy",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "decisions",
+   "test": "hold -> hold",
+   "ok": true,
+   "detail": "200 hold"
+  },
+  {
+   "section": "decisions",
+   "test": "send -> assigned",
+   "ok": true,
+   "detail": "200 assigned"
+  },
+  {
+   "section": "decisions",
+   "test": "send -> assigned",
+   "ok": true,
+   "detail": "200 assigned"
+  },
+  {
+   "section": "decisions",
+   "test": "resolve -> closed",
+   "ok": true,
+   "detail": "200 closed"
+  },
+  {
+   "section": "decisions",
+   "test": "resolve -> closed",
+   "ok": true,
+   "detail": "200 closed"
+  },
+  {
+   "section": "decisions",
+   "test": "unknown action -> 422",
+   "ok": true,
+   "detail": "422"
+  },
+  {
+   "section": "decisions",
+   "test": "decision on unknown incident -> 404",
+   "ok": true,
+   "detail": "404"
+  },
+  {
+   "section": "decisions",
+   "test": "liaison cannot decide",
+   "ok": true,
+   "detail": "403"
+  },
+  {
+   "section": "search",
+   "test": "search map available",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "search",
+   "test": "probability of success never decreases, stays <= 1",
+   "ok": true,
+   "detail": "0.852"
+  },
+  {
+   "section": "search",
+   "test": "casualty found within 40 legs or POS > 0.9",
+   "ok": true,
+   "detail": "found=True pos=0.852"
+  },
+  {
+   "section": "search",
+   "test": "unknown unit kind -> 422",
+   "ok": true,
+   "detail": "422"
+  },
+  {
+   "section": "frontend",
+   "test": "index served",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "frontend",
+   "test": "asset vendor/maplibre-gl.css",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "frontend",
+   "test": "asset styles.css",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "frontend",
+   "test": "asset vendor/maplibre-gl.js",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "frontend",
+   "test": "asset js/core.js",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "frontend",
+   "test": "asset js/radar.js",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "frontend",
+   "test": "asset js/incidents.js",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "frontend",
+   "test": "asset js/live.js",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "frontend",
+   "test": "asset js/calls.js",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "frontend",
+   "test": "asset js/watch.js",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "frontend",
+   "test": "calls.js: no external URLs",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "frontend",
+   "test": "core.js: no external URLs",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "frontend",
+   "test": "incidents.js: no external URLs",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "frontend",
+   "test": "live.js: no external URLs",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "frontend",
+   "test": "radar.js: no external URLs",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "frontend",
+   "test": "watch.js: no external URLs",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "misc",
+   "test": "GET /api/health",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "misc",
+   "test": "GET /api/metrics",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "misc",
+   "test": "GET /api/languages",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "misc",
+   "test": "GET /api/zones",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "misc",
+   "test": "GET /api/report/monitoring",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "misc",
+   "test": "GET /api/report/active_learning",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "misc",
+   "test": "GET /api/report/safety_eval",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "misc",
+   "test": "GET /api/monitoring",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "misc",
+   "test": "GET /api/alerts",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "misc",
+   "test": "GET /api/assets",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "section": "misc",
+   "test": "report path traversal blocked",
+   "ok": true,
+   "detail": "404"
+  },
+  {
+   "section": "misc",
+   "test": "audit hash chain intact after everything",
+   "ok": true,
+   "detail": "{'ok': True, 'entries': 1441}"
+  }
+ ]
+}

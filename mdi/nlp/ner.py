@@ -8,6 +8,7 @@ A fine-tuned XLM-R (Colab notebook) is the stronger comparison model.
 from __future__ import annotations
 
 import re
+import threading
 import unicodedata
 
 import sklearn_crfsuite
@@ -107,6 +108,7 @@ def _feats(tokens: list[str], i: int) -> dict:
 
 
 _VOCAB = _protocol_vocabulary()
+_CRF_LOCK = threading.Lock()
 
 
 def sent_features(tokens: list[str]) -> list[dict]:
@@ -142,7 +144,10 @@ class CrfNer:
 
     def predict_tags(self, text: str) -> list[str]:
         toks = [t for t, _, _ in tokenize(text)]
-        return self.crf.predict_single(sent_features(toks)) if toks else []
+        if not toks:
+            return []
+        with _CRF_LOCK:
+            return self.crf.predict_single(sent_features(toks))
 
     def predict(self, text: str) -> list[dict]:
         """Entity spans with character offsets and a marginal-probability confidence."""
@@ -150,8 +155,10 @@ class CrfNer:
         if not toks:
             return []
         feats = sent_features([t for t, _, _ in toks])
-        tags = self.crf.predict_single(feats)
-        marg = self.crf.predict_marginals_single(feats)
+        # crfsuite keeps one tagger per model: tagging and marginals must not interleave across threads
+        with _CRF_LOCK:
+            tags = self.crf.predict_single(feats)
+            marg = self.crf.predict_marginals_single(feats)
         ents: list[dict] = []
         for (tok, s, e), tag, m in zip(toks, tags, marg):
             if tag == "O":

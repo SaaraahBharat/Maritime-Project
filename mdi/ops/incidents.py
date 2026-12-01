@@ -204,3 +204,57 @@ def handover_summary(user: dict) -> dict:
             "counts": {"open": len(out), "critical": sum(1 for r in out if r["severity"] == 4),
                        "awaiting_ack": len(open_alerts),
                        "cancellation_pending": sum(1 for r in out if r["status"] == "cancellation_requested")}}
+
+
+# --- two-step watch handover --------------------------------------------------------
+
+def start_handover(user: dict, note: str = "") -> dict:
+    """Step 1, outgoing officer: freeze the summary and leave a note. Until accepted the
+    outgoing officer stays responsible."""
+    summary = handover_summary(user)
+    store.execute("UPDATE handovers SET accepted=-1 WHERE from_user=? AND accepted IS NULL", (user["username"],))
+    hid = store.execute("INSERT INTO handovers (region, from_user, note, summary, created) VALUES (?,?,?,?,?)",
+                        (user["region"], user["username"], note.strip()[:1000], json.dumps(summary), time.time()))
+    store.audit(user["username"], "handover_start", str(hid), {"note": note[:200], "open": summary["counts"]["open"]})
+    alerts.hub.send_soon({"type": "handover", "id": hid, "from": user["username"], "regions": [user["region"]]})
+    return get_handover(hid)
+
+
+def get_handover(hid: int) -> dict | None:
+    r = store.rows("SELECT * FROM handovers WHERE id=?", (hid,))
+    if not r:
+        return None
+    h = dict(r[0])
+    h["summary"] = json.loads(h["summary"] or "{}")
+    h["status"] = "accepted" if (h["accepted"] or 0) > 0 else "withdrawn" if h["accepted"] == -1 else "waiting"
+    return h
+
+
+def pending_handover(user: dict) -> dict | None:
+    """The handover waiting for this officer: same region, someone else's, not yet accepted."""
+    regions = (user["region"],) if user["region"] != "hq" else ("west", "east", "andaman", "hq")
+    q = "SELECT id FROM handovers WHERE accepted IS NULL AND from_user != ? AND region IN (%s) ORDER BY created DESC LIMIT 1" % (
+        ",".join("?" * len(regions)))
+    r = store.rows(q, (user["username"], *regions))
+    return get_handover(r[0]["id"]) if r else None
+
+
+def accept_handover(hid: int, user: dict) -> dict:
+    """Step 2, incoming officer: takes the watch. Open incidents the outgoing officer received
+    stay visible to the incoming officer; open alarms are re-sent to them."""
+    h = get_handover(hid)
+    if h is None:
+        raise KeyError(hid)
+    if h["status"] != "waiting":
+        raise ValueError(f"handover already {h['status']}")
+    if h["from_user"] == user["username"]:
+        raise PermissionError("you cannot accept your own handover")
+    if user["region"] not in (h["region"], "hq"):
+        raise PermissionError("this handover is for another region")
+    now = time.time()
+    store.execute("UPDATE handovers SET to_user=?, accepted=? WHERE id=?", (user["username"], now, hid))
+    for g in store.rows("SELECT incident_id FROM grants WHERE username=?", (h["from_user"],)):
+        store.execute("INSERT OR REPLACE INTO grants VALUES (?,?,?,?)", (user["username"], g["incident_id"], "watch handover", now))
+    store.audit(user["username"], "handover_accept", str(hid), {"from": h["from_user"]})
+    alerts.hub.send_soon({"type": "handover", "id": hid, "accepted_by": user["username"], "regions": [h["region"]]})
+    return get_handover(hid)

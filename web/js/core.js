@@ -91,6 +91,8 @@ function startApp() {
   $$(".rail-btn[data-view=audit]").forEach((b) => (b.hidden = !S.user.permissions.includes("read_audit") && !S.user.permissions.includes("manage_users")));
   connectEvents();
   refreshAlerts();
+  checkHandover();
+  document.body.classList.toggle("read-only", !canEdit());
   const v = new URLSearchParams(location.hash.slice(1)).get("view");
   show(v || "watch");
 }
@@ -125,6 +127,7 @@ function connectEvents() {
     const ev = JSON.parse(m.data);
     if (ev.type === "alert") onAlert(ev.alert);
     if (ev.type === "ack" || ev.type === "escalation") refreshAlerts();
+    if (ev.type === "handover") { checkHandover(); if (ev.accepted_by) toast(`${ev.accepted_by} has the watch`); else if (ev.from !== S.user.username) toast(`${ev.from} is handing over the watch`, "URGENT"); }
     if (ev.type === "escalation") toast(`Alert not acknowledged: escalated to ${ev.to}`, "URGENT");
     (S.handlers[ev.type] || []).forEach((f) => f(ev));
   };
@@ -248,22 +251,49 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 /* --- watch handover --- */
+const canEdit = () => S.user && S.user.permissions.some((p) => p.startsWith("edit_"));
+
 async function openHandover() {
   const h = await api("/api/handover");
-  const c = h.counts, when = new Date(h.generated * 1000).toISOString().slice(0, 16).replace("T", " ");
-  $("#handover-body").innerHTML = `
-    <p class="muted" style="margin:0 0 14px">${esc(REGION_NAME[h.region] || h.region)} · ${when} UTC · ${esc(S.user.name || h.by)}</p>
-    <div class="stat-row" style="margin-bottom:16px">
-      <div class="stat"><small>open</small><b>${c.open}</b></div><div class="stat ${c.critical ? "alert" : ""}"><small>critical</small><b>${c.critical}</b></div>
-      <div class="stat ${c.awaiting_ack ? "alert" : ""}"><small>awaiting ack</small><b>${c.awaiting_ack}</b></div>
-      ${c.cancellation_pending ? `<div class="stat"><small>cancel pending</small><b>${c.cancellation_pending}</b></div>` : ""}</div>
-    <div class="rows">${h.incidents.map((i) => {
-      const s = SEV_BY_LEVEL[i.severity] || "UNKNOWN";
-      return `<div class="row click" data-open="${esc(i.id)}"><span class="pill ${s}">${s.toLowerCase()}</span>
-        <span class="grow">${esc(i.vessel || "Unknown vessel")}<br><small>${esc(i.zone || "no position")} · ${esc(i.status.replaceAll("_", " "))} · ${i.age_min} min${i.calls > 1 ? ` · ${i.calls} calls` : ""}${i.missing.length ? ` · missing ${esc(i.missing.join(", ").replaceAll("_", " "))}` : ""}</small></span>
-        <small>${i.pob ?? "?"} pob</small></div>`; }).join("") || `<div class="row"><small>No open incidents</small></div>`}</div>
-    ${h.open_alerts.length ? `<h3 style="margin:18px 0 8px">Unacknowledged alerts</h3><div class="rows">${h.open_alerts.map((a) => `<div class="row"><span class="grow">${esc(a.message)}</span><small>${ago(a.created)}</small></div>`).join("")}</div>` : ""}`;
+  const p = h.pending;
+  const sevDot = (lvl) => `<span class="hdot" style="background:var(--${(SEV_BY_LEVEL[lvl] || "unknown").toLowerCase()})"></span>`;
+  const list = (incs) => incs.map((i) => `<li>${sevDot(i.severity)}<b>${esc(i.vessel || "Unknown vessel")}</b> · ${esc((i.status || "").replaceAll("_", " "))}${i.zone ? ` · ${esc(i.zone)}` : ""}</li>`).join("") || "<li>No open incidents</li>";
+  if (p) {  // step 2: someone is handing the watch to me
+    const ps = p.summary || {};
+    $("#handover-body").innerHTML = `
+      <p class="hstep incoming">Step 2 · ${esc(p.from_user)} is handing you the watch</p>
+      <p>${ps.counts?.open ?? 0} open incidents and ${ps.counts?.awaiting_ack ?? 0} alarms move to you when you accept. Until then ${esc(p.from_user)} stays responsible.</p>
+      <ul class="hlist">${list(ps.incidents || [])}</ul>
+      ${p.note ? `<div class="hnote"><span>Note from ${esc(p.from_user)}</span>${esc(p.note)}</div>` : ""}
+      <label class="hcheck"><input type="checkbox" id="h-read"> I have read the open incidents</label>
+      <button class="btn primary wide" id="h-accept" disabled>I have the watch</button>`;
+    $("#h-read").onchange = (e) => ($("#h-accept").disabled = !e.target.checked);
+    $("#h-accept").onclick = async () => {
+      try { await api(`/api/handover/${p.id}/accept`, { method: "POST", body: {} }); toast("You have the watch"); $("#handover-panel").hidden = true; refreshAlerts(); }
+      catch (x) { toast(x.message, "WARNING"); }
+    };
+  } else {  // step 1: I am handing over
+    $("#handover-body").innerHTML = `
+      <p class="hstep">Step 1 · Hand over your watch</p>
+      <p>This summary was written for you. Add a note for anything that is not obvious.</p>
+      <ul class="hlist">${list(h.incidents)}</ul>
+      ${h.open_alerts.length ? `<p class="muted">${h.open_alerts.length} alarm${h.open_alerts.length > 1 ? "s" : ""} not yet acknowledged</p>` : ""}
+      <label class="hlabel">Note for the next officer<textarea id="h-note" rows="3" placeholder="e.g. Matsya Devi asked for a call back at 15:00"></textarea></label>
+      ${canEdit() ? `<button class="btn primary wide" id="h-start">Hand over</button>` : `<p class="muted">Your role is read-only.</p>`}
+      <p class="muted" style="font-size:12px">The next officer in your region accepts it with "I have the watch". Both steps are in the audit log.</p>`;
+    $("#h-start")?.addEventListener("click", async () => {
+      try { await api("/api/handover", { method: "POST", body: { note: $("#h-note").value } }); toast("Handover sent: waiting for the next officer to accept"); $("#handover-panel").hidden = true; }
+      catch (x) { toast(x.message, "WARNING"); }
+    });
+  }
   $("#alerts-panel").hidden = true;
   $("#handover-panel").hidden = false;
+}
+async function checkHandover() {
+  try {
+    const h = await api("/api/handover");
+    $("#handover-btn").textContent = h.pending ? `Accept watch from ${h.pending.from_user}` : "Hand over watch";
+    $("#handover-btn").classList.toggle("primary", !!h.pending);
+  } catch { /* offline */ }
 }
 document.addEventListener("click", (e) => { if (e.target.closest("#handover-panel [data-open]")) $("#handover-panel").hidden = true; });

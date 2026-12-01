@@ -32,6 +32,9 @@ CREATE TABLE IF NOT EXISTS alerts (
     region TEXT, created REAL, acked_by TEXT, acked_at REAL, escalation INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS grants (
     username TEXT, incident_id TEXT, reason TEXT, created REAL, PRIMARY KEY (username, incident_id));
+CREATE TABLE IF NOT EXISTS handovers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, region TEXT, from_user TEXT, note TEXT, summary TEXT,
+    created REAL, to_user TEXT, accepted REAL);
 CREATE TABLE IF NOT EXISTS audit (
     id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, username TEXT, action TEXT, target TEXT,
     payload TEXT, prev_hash TEXT, hash TEXT);

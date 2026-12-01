@@ -174,6 +174,49 @@ class Fleet:
                      "sog": v.sog, "cog": round(v.cog), "status": v.status, "dark": v.is_dark(now),
                      "incident_id": v.incident_id} for v in self.vessels.values()]
 
+    def plain(self, mmsi: str, incidents: list[dict]) -> dict | None:
+        """The ship in plain words for the ship card: what, where it is heading, how far from the
+        nearest open incident and how soon it could get there."""
+        d = self.detail(mmsi)
+        if d is None:
+            return None
+        compass = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+        kind = {"fishing": "fishing boat", "dhow": "dhow", "cargo": "cargo ship", "tanker": "tanker",
+                "passenger": "passenger ship", "tug": "tug", "pleasure": "pleasure boat"}.get(d["vtype"], "vessel")
+        age = d["age_s"]
+        heard = "just now" if age < 90 else f"{round(age / 60)} minutes ago" if age < 5400 else f"{round(age / 3600)} hours ago"
+        status = ("Not heard for over 30 minutes: transponder off or in trouble" if d["dark"]
+                  else "At anchor" if d["status"] == "anchored" else "In distress" if d["status"] == "in_distress"
+                  else "Fishing, reporting normally" if d["status"] == "fishing" else "Under way, reporting normally")
+        nearest = None
+        for inc in incidents:
+            if inc.get("lat") is None:
+                continue
+            nm = haversine_nm(d["lat"], d["lon"], inc["lat"], inc["lon"])
+            if nearest is None or nm < nearest["distance_nm"]:
+                speed = max(d["sog"], TYPES.get(d["vtype"], (0, 6.0))[1] * 0.8, 3.0)
+                nearest = {"vessel": inc.get("vessel") or "the casualty", "incident_id": inc["id"],
+                           "distance_nm": round(nm, 1), "eta_min": round(nm / speed * 60)}
+        moving = d["sog"] >= 0.5 and not d["dark"]
+        sentence = (f"Heading {compass[int((d['cog'] + 22.5) // 45) % 8]} at {d['sog']:.0f} knots" if moving
+                    else "Not moving" if not d["dark"] else "Position last known")
+        if nearest:
+            sentence += (f", about {nearest['distance_nm']:.0f} nautical miles from {nearest['vessel']}. "
+                         f"It could reach them in {nearest['eta_min'] // 60} h {nearest['eta_min'] % 60} min." if nearest["eta_min"] >= 60
+                         else f", about {nearest['distance_nm']:.0f} nautical miles from {nearest['vessel']}. It could reach them in {nearest['eta_min']} min.")
+        else:
+            sentence += "."
+        flag = "Indian" if d["flag"] == "India" else d["flag"]
+        return {"mmsi": d["mmsi"], "name": d["name"].title(), "kind": kind,
+                "subtitle": f"{flag} {kind}" + (f" · {d['length_m']} m" if d["length_m"] else ""),
+                "sentence": sentence, "status": status, "dark": d["dark"], "last_heard": heard,
+                "going_to": d["destination"], "area": d["zone"] or "outside Indian zones", "nearest_incident": nearest,
+                "track": d["track"], "lat": d["lat"], "lon": d["lon"],
+                "technical": {"mmsi": d["mmsi"], "flag": d["flag"], "course_deg": round(d["cog"]), "speed_kn": round(d["sog"], 1),
+                              "length_m": d["length_m"], "type": d["vtype"]},
+                "source": "Simulated AIS traffic (150 vessels, speeds from real AIS data). A live AIS feed plugs in "
+                          "through Fleet.ingest without other changes."}
+
     def detail(self, mmsi: str) -> dict | None:
         with self.lock:
             v = self.vessels.get(mmsi)
