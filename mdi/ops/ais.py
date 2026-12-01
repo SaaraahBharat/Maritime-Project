@@ -197,6 +197,8 @@ class Fleet:
                 speed = max(d["sog"], TYPES.get(d["vtype"], (0, 6.0))[1] * 0.8, 3.0)
                 nearest = {"vessel": inc.get("vessel") or "the casualty", "incident_id": inc["id"],
                            "distance_nm": round(nm, 1), "eta_min": round(nm / speed * 60)}
+        if nearest and nearest["distance_nm"] > 60:  # too far to help: don't suggest it
+            nearest = None
         moving = d["sog"] >= 0.5 and not d["dark"]
         sentence = (f"Heading {compass[int((d['cog'] + 22.5) // 45) % 8]} at {d['sog']:.0f} knots" if moving
                     else "Not moving" if not d["dark"] else "Position last known")
@@ -205,7 +207,7 @@ class Fleet:
                          f"It could reach them in {nearest['eta_min'] // 60} h {nearest['eta_min'] % 60} min." if nearest["eta_min"] >= 60
                          else f", about {nearest['distance_nm']:.0f} nautical miles from {nearest['vessel']}. It could reach them in {nearest['eta_min']} min.")
         else:
-            sentence += "."
+            sentence += ". No open incident within 60 nautical miles."
         flag = "Indian" if d["flag"] == "India" else d["flag"]
         return {"mmsi": d["mmsi"], "name": d["name"].title(), "kind": kind,
                 "subtitle": f"{flag} {kind}" + (f" · {d['length_m']} m" if d["length_m"] else ""),

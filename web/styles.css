@@ -490,3 +490,4 @@ h1 { white-space: nowrap; }
 .btn.danger-ghost { color: var(--critical); border-color: color-mix(in srgb, var(--critical) 45%, var(--line-2)); background: transparent; }
 body.read-only #watch-toggle, body.read-only #watch-reset { display: none; }
 body.read-only .crumbs::after { content: "Read-only"; font-size: 11.5px; color: var(--muted); border: 1px solid var(--line-2); border-radius: 20px; padding: 2px 9px; }
+#handover-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }

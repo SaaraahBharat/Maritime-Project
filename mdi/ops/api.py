@@ -266,6 +266,7 @@ def demo_reset(user: dict = Depends(EDITOR)) -> dict:
     store.execute("DELETE FROM incidents")
     store.execute("DELETE FROM alerts")
     store.execute("DELETE FROM grants")
+    store.execute("DELETE FROM handovers")
     store.audit(user["username"], "demo_reset")
     alerts.hub.send_soon({"type": "reset", "regions": None})
     return {"ok": True}
