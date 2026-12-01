@@ -1,0 +1,20 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-12-01T10:00:00Z"},
+  "title": "Tidewatch console mockups",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 1440, "h": 900, "title": "A · One call at a time", "expand": "fill"},
+    "ChartTable.dc.html": {"x": 1520, "y": 0, "w": 1440, "h": 900, "title": "B · Chart table", "expand": "fill"},
+    "MissionBoard.dc.html": {"x": 3040, "y": 0, "w": 1440, "h": 900, "title": "C · Mission board", "expand": "fill"},
+    "ShipCard.dc.html": {"x": 0, "y": 1020, "w": 460, "h": 640, "title": "Ship card (click a ship)"},
+    "Handover.dc.html": {"x": 540, "y": 1020, "w": 1000, "h": 640, "title": "Shift handover in two steps"}
+  },
+  "order": ["Main.dc.html", "ChartTable.dc.html", "MissionBoard.dc.html", "ShipCard.dc.html", "Handover.dc.html"],
+  "notes": {
+    "t1": {"x": 0, "y": -300, "text": "Three directions for the console", "kind": "title1", "maxW": 4480},
+    "s1": {"x": 1620, "y": 1060, "text": "Shared across all three: plain sentences instead of fields, three big decisions, a visible End call button, and a two-step handover.", "w": 360, "color": "teal"}
+  },
+  "designSystems": []
+}

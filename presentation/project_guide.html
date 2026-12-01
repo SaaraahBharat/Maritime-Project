@@ -1,0 +1,453 @@
+<title>Tidewatch Project Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column with a sticky contents rail on wide screens; tables scroll on their own. */
+:root {
+  --bg: #faf7f0; --surface: #fffdf8; --surface-2: #f3eee3; --ink: #1f2b37; --ink-2: #4a5866; --muted: #7d8791;
+  --line: #e6dfd0; --blue: #2b5a8c; --cyan: #1f8e9e; --red: #c8433c; --orange: #c56f25;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1720; --surface: #141e28; --surface-2: #1a2632; --ink: #ece8df; --ink-2: #c2c8cd; --muted: #8b949d;
+  --line: #243242; --blue: #7fb0e3; --cyan: #5cc8d6; --red: #ee6a61; --orange: #f2a15e; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1720; --surface: #141e28; --surface-2: #1a2632; --ink: #ece8df; --ink-2: #c2c8cd; --muted: #8b949d;
+  --line: #243242; --blue: #7fb0e3; --cyan: #5cc8d6; --red: #ee6a61; --orange: #f2a15e; color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 15.5px/1.65 var(--body); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 40px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; font-size: 13.5px; }
+nav.toc b { display: block; font: 600 11px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+nav.toc a { display: block; color: var(--ink-2); text-decoration: none; padding: 4px 0 4px 12px; border-left: 2px solid var(--line); }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--blue); border-left-color: var(--blue); outline: none; }
+main { min-width: 0; }
+header.top { margin-bottom: 36px; }
+.eyebrow { font: 600 11.5px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
+h1 { font: 600 clamp(30px, 4.4vw, 44px)/1.1 var(--display); margin: 12px 0 14px; text-wrap: balance; letter-spacing: -.01em; }
+h2 { font: 600 24px/1.25 var(--display); margin: 0 0 10px; text-wrap: balance; }
+h3 { font: 600 16.5px/1.35 var(--display); margin: 26px 0 6px; }
+p { margin: 0 0 12px; max-width: 72ch; }
+.lede { font-size: 18px; color: var(--ink-2); max-width: 66ch; }
+section { padding-top: 44px; margin-top: 44px; border-top: 1px solid var(--line); }
+code, .path { font: 500 13px/1.4 var(--mono); color: var(--blue); background: var(--surface-2); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+.tbl { overflow-x: auto; margin: 14px 0 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th { text-align: left; font: 600 11.5px/1.3 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 11px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; }
+.steps { list-style: none; padding: 0; margin: 18px 0; display: grid; gap: 10px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+.steps li::before { content: counter(s); font: 600 14px/30px var(--display); text-align: center; width: 30px; height: 30px; border-radius: 50%; background: var(--blue); color: var(--surface); }
+.steps b { font-weight: 600; }
+.steps small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.qa { display: grid; gap: 12px; margin-top: 16px; }
+.qa details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+.qa summary { cursor: pointer; font: 600 15.5px/1.4 var(--display); padding: 10px 0; }
+.qa summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+.qa details[open] { padding-bottom: 12px; }
+.qa ul, section ul { margin: 6px 0 12px; padding-left: 20px; max-width: 72ch; }
+.qa li, section li { margin: 3px 0; }
+.tag { display: inline-block; font: 600 11px/1.6 var(--body); letter-spacing: .04em; padding: 0 8px; border-radius: 10px; border: 1px solid; white-space: nowrap; }
+.tag.ours { color: var(--cyan); } .tag.pre { color: var(--orange); } .tag.rule { color: var(--blue); }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.feat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; min-width: 0; }
+.feat h3 { margin-top: 0; }
+.feat ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.note { border-left: 3px solid var(--orange); background: var(--surface); padding: 10px 14px; border-radius: 0 10px 10px 0; font-size: 14px; color: var(--ink-2); max-width: 72ch; }
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-x: auto; }
+.legend { font-size: 13px; color: var(--muted); }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; } nav.toc { display: none; } .grid2 { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <b>Contents</b>
+  <a href="#what">What it is</a>
+  <a href="#workflow">How a call flows</a>
+  <a href="#map">Where is what</a>
+  <a href="#how">How each part works</a>
+  <a href="#models">Models: ours vs pretrained</a>
+  <a href="#ds">Data science concepts</a>
+  <a href="#features">All features</a>
+  <a href="#training">Training and evaluation</a>
+  <a href="#data">Data sources</a>
+  <a href="#run">Run and test</a>
+</nav>
+
+<main>
+<header class="top">
+  <div class="eyebrow">Maritime Distress Call Intelligence · Tidewatch console</div>
+  <h1>The whole project, part by part</h1>
+  <p class="lede">A coast guard rescue centre (MRCC) receives distress calls over VHF radio, often noisy and often in an Indian language mixed with English. Tidewatch hears the call, works out what happened, checks it, plans the rescue and the search, and leaves the decision to a human: <b>Send help</b>, <b>Hold</b> or <b>Resolved</b>. Everything runs offline on one CPU laptop.</p>
+</header>
+
+<section id="what" style="border-top:0;margin-top:0;padding-top:0">
+  <h2>What it is, in six verbs</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Step</th><th>What happens</th><th>Main code</th></tr></thead>
+    <tbody>
+      <tr><td>Hear</td><td>Speech recognition in 10 coastal languages, one radio transmission at a time</td><td><span class="path">mdi/speech.py</span>, <span class="path">mdi/ops/live.py</span></td></tr>
+      <tr><td>Understand</td><td>Vessel, position, people on board, emergency type, severity, each with the words it came from</td><td><span class="path">mdi/pipeline.py</span>, <span class="path">mdi/nlp/</span></td></tr>
+      <tr><td>Check</td><td>Radio-procedure safety rules around the models (negation, MAYDAY floors, read-backs, impossible positions)</td><td><span class="path">mdi/nlp/safety.py</span></td></tr>
+      <tr><td>Plan</td><td>Which units to send, ETAs, ships to alert, search area, full IAMSAR-style SAR plan</td><td><span class="path">mdi/ops/planner.py</span>, <span class="path">mdi/response/engine.py</span></td></tr>
+      <tr><td>Search</td><td>Bayesian probability map that updates after every search leg</td><td><span class="path">mdi/ops/search.py</span></td></tr>
+      <tr><td>Decide</td><td>The controller clicks; every action goes into a tamper-evident audit log</td><td><span class="path">mdi/ops/incidents.py</span>, <span class="path">mdi/ops/store.py</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="workflow">
+  <h2>How one call flows through the system</h2>
+  <p>This is what happens on the Watch screen when you press <b>Start live watch</b>. The <span class="path">Autopilot</span> in <span class="path">mdi/ops/autopilot.py</span> drives the whole loop.</p>
+  <ol class="steps">
+    <li><div><b>A call comes in.</b> The autopilot takes the next demo recording from <span class="path">data/audio_demo/</span> and streams it in 0.5 s frames, as a radio would. The browser plays the audio and opens an "Incoming" tile.<small>autopilot.py → live.py (LiveCall)</small></div></li>
+    <li><div><b>Each transmission is transcribed.</b> Push-to-talk: one transmission is one utterance. Indian-language turns are recognised twice: in the caller's language (kept for the record) and in English (used for extraction). Whisper's noise artefacts such as "Thank you." are dropped.<small>live.py (StreamingRecognizer, _two_pass, _drop_hallucination) → speech.py</small></div></li>
+    <li><div><b>The transcript is understood.</b> The CRF tags vessel names, positions, POB, MMSI; parsers turn spoken numbers into coordinates; the classifier picks the emergency type; the ordinal model gives a calibrated severity with a 90% conformal set.<small>pipeline.py → nlp/ner.py, nlp/position.py, nlp/models.py</small></div></li>
+    <li><div><b>The safety layer checks it.</b> Negated hazards are removed ("no fire"), MAYDAY sets a severity floor, a MAYDAY RELAY names the right vessel, the MRCC read-back of position and POB is accepted unless the caller objects, impossible positions are rejected.<small>nlp/safety.py, pipeline._apply_safety</small></div></li>
+    <li><div><b>An incident is stored and placed.</b> Zone and region are looked up, repeat calls about the same vessel are merged, alerts fire (DISTRESS banner, chime, escalation after 60 s and 180 s), the vessel is matched to AIS.<small>ops/incidents.py, ops/zones.py, ops/alerts.py, ops/ais.py</small></div></li>
+    <li><div><b>A plan is made.</b> Only from a plausible position. Roles per emergency, fastest free unit per role, nearby ships from AIS, a drift-based search area and the IAMSAR SAR plan. If a later transmission corrects the position, units already under way are re-routed.<small>autopilot._replan → ops/planner.py, response/engine.py</small></div></li>
+    <li><div><b>The drift is checked against region borders.</b> The casualty's drift is forecast 6 h ahead; if at least half of it lands in another MRCC's region, a handover to that MRCC is proposed.<small>incidents.drift_region_check, propose_transfer</small></div></li>
+    <li><div><b>The controller decides.</b> Send help, Hold or Resolved. Sending moves units on the map (60× faster than real time) and acknowledges the alarm.<small>api.py POST /api/incidents/{id}/decision → autopilot.decide</small></div></li>
+    <li><div><b>On scene, the search runs.</b> Each unit flies the box with the highest expected gain; after each leg the probability map is updated with Bayes' rule until the casualty is found.<small>autopilot._search_tick → ops/search.py</small></div></li>
+  </ol>
+  <pre class="mermaid">
+flowchart LR
+  A[Radio audio] --> B[LiveCall + two-pass ASR]
+  B --> C[Pipeline: CRF, parsers, classifier, severity]
+  C --> D[Safety layer]
+  D --> E[Incident: zone, merge, alerts, AIS]
+  E --> F[Planner + drift + SAR plan]
+  F --> G[Drift region check: transfer?]
+  F --> H[Watch screen]
+  H -->|Send help| I[Dispatch simulation]
+  I --> J[Bayesian search]
+  J --> H
+  </pre>
+  <p class="legend">Everything reaches the browser over one WebSocket (<span class="path">/ws/events</span>), filtered by the user's region.</p>
+</section>
+
+<section id="map">
+  <h2>Where is what in the repo</h2>
+  <h3>The Python package <span class="path">mdi/</span></h3>
+  <div class="tbl"><table>
+    <thead><tr><th>File</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><span class="path">schema.py</span></td><td>Data model: languages, incident types, severity, incident, dialogue</td></tr>
+      <tr><td><span class="path">pipeline.py</span></td><td>Transcript → IncidentReport: fields with evidence and confidence, severity, missing info, safety notes, parties</td></tr>
+      <tr><td><span class="path">speech.py</span></td><td>Whisper / Indic Whisper recognition, NLLB translation, MMS text-to-speech, audio loading</td></tr>
+      <tr><td><span class="path">api.py</span></td><td>FastAPI app: call library, transcription, extraction, drift response, reports, serves the web console</td></tr>
+      <tr><td><span class="path">data/</span></td><td>Synthetic training data: <span class="path">generator.py</span> (labelled dialogues), <span class="path">templates.py</span> (phrases per language), <span class="path">spoken.py</span> (numbers and positions as people say them), <span class="path">gazetteer.py</span> (ports, landmarks, vessel names), <span class="path">noise_text.py</span> (ASR-style errors)</td></tr>
+      <tr><td><span class="path">audio/channel.py</span></td><td>VHF radio simulator: band-pass, noise, clipping, fades, squelch</td></tr>
+      <tr><td><span class="path">nlp/ner.py</span></td><td>CRF sequence tagger for vessel, MMSI, position, POB, incident words</td></tr>
+      <tr><td><span class="path">nlp/position.py</span></td><td>Turns "one three degrees one five minutes north" into 13.25, rejects impossible coordinates</td></tr>
+      <tr><td><span class="path">nlp/models.py</span></td><td>Incident classifier, ordinal severity, temperature scaling, conformal prediction sets</td></tr>
+      <tr><td><span class="path">nlp/safety.py</span></td><td>All radio-procedure rules: negation, severity floors, cancellation, relay, read-back, plausibility</td></tr>
+      <tr><td><span class="path">nlp/llm.py</span></td><td>Optional Qwen2.5-1.5B extraction with JSON schema and a grounding guard</td></tr>
+      <tr><td><span class="path">response/engine.py</span></td><td>Monte Carlo drift, search area, coast guard assets and ETAs, Hungarian assignment, weather (Open-Meteo or offline fallback)</td></tr>
+      <tr><td><span class="path">response/geo.py</span></td><td>Land mask and bathymetry, historical forcing</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>The live system <span class="path">mdi/ops/</span></h3>
+  <div class="tbl"><table>
+    <thead><tr><th>File</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><span class="path">api.py</span></td><td>All operations endpoints and the two WebSockets (events, live call)</td></tr>
+      <tr><td><span class="path">store.py</span></td><td>SQLite database <span class="path">data/ops.db</span> and the hash-chained audit log</td></tr>
+      <tr><td><span class="path">auth.py</span></td><td>Passwords (PBKDF2), signed tokens, 5 roles, region scoping, break-glass access</td></tr>
+      <tr><td><span class="path">zones.py</span></td><td>3 MRCC regions, 11 zones as polygons, thresholds, 10 nm border buffer, India–Sri Lanka boundary line</td></tr>
+      <tr><td><span class="path">alerts.py</span></td><td>Alert rules and levels, de-duplication, acknowledgement, escalation, WebSocket hub</td></tr>
+      <tr><td><span class="path">incidents.py</span></td><td>Incident lifecycle, repeat-call merge, hoax flag, shift handover (two steps), region transfer</td></tr>
+      <tr><td><span class="path">ais.py</span></td><td>The simulated ship traffic behind the radar and the ship card</td></tr>
+      <tr><td><span class="path">live.py</span></td><td>Streaming calls: push-to-talk, two-pass ASR, latency metrics</td></tr>
+      <tr><td><span class="path">autopilot.py</span></td><td>The control-room loop: calls in, plans out, dispatch and search simulation, End call</td></tr>
+      <tr><td><span class="path">planner.py</span></td><td>Response roles per emergency, unit choice, IAMSAR SAR plan</td></tr>
+      <tr><td><span class="path">search.py</span></td><td>Bayesian search map</td></tr>
+      <tr><td><span class="path">languages.py</span></td><td>The 10 coastal languages, which zone speaks what, ASR and translation codes</td></tr>
+      <tr><td><span class="path">monitoring.py</span></td><td>Live model-drift status (PSI, KS, CUSUM)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>The rest</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Folder</th><th>What is in it</th></tr></thead>
+    <tbody>
+      <tr><td><span class="path">web/</span></td><td>Offline console, no build step. <span class="path">index.html</span> shell, <span class="path">styles.css</span> theme, <span class="path">js/core.js</span> (sign-in, API, alerts, handover), <span class="path">js/watch.js</span> (Watch home screen), <span class="path">js/radar.js</span>, <span class="path">js/incidents.js</span>, <span class="path">js/live.js</span>, <span class="path">js/calls.js</span> (call library, model charts, audit), <span class="path">vendor/</span> MapLibre, <span class="path">data/land.geojson</span> coastline</td></tr>
+      <tr><td><span class="path">scripts/</span></td><td>Every experiment and tool: dataset generation, training, evaluations, demo call audio, stress test, monitoring and active-learning experiments</td></tr>
+      <tr><td><span class="path">tests/</span></td><td>75 pytest tests (data, parsers, safety regressions, operations, LLM guard, Indic ASR)</td></tr>
+      <tr><td><span class="path">reports/</span></td><td>Every evaluation result as JSON; the Models page reads these</td></tr>
+      <tr><td><span class="path">models/</span></td><td>Trained files: <span class="path">pipeline.joblib</span>, <span class="path">drift_lgbm.joblib</span> (not in git)</td></tr>
+      <tr><td><span class="path">data/</span></td><td>Datasets, demo audio, <span class="path">ops.db</span>, <span class="path">seed_users.json</span> (demo accounts)</td></tr>
+      <tr><td><span class="path">docs/</span></td><td><span class="path">ARCHITECTURE.md</span>, <span class="path">DEMO.md</span>, <span class="path">DATASETS.md</span>, <span class="path">RECORDING_SCRIPT.md</span></td></tr>
+      <tr><td><span class="path">notebooks/</span></td><td>Whisper LoRA fine-tuning notebook for Colab (optional, not used in the demo)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="how">
+  <h2>How each part works</h2>
+  <p>Open any question for the details.</p>
+  <div class="qa">
+    <details open>
+      <summary>Where does the radar's ship data come from?</summary>
+      <p>From a simulator in <span class="path">mdi/ops/ais.py</span> (class <span class="path">Fleet</span>), because live AIS feeds need paid access or the internet.</p>
+      <ul>
+        <li>About 150 vessels are created with a fixed random seed: fishing boats, dhows, cargo ships, tankers, passenger ships, tugs, yachts. Names and ports come from <span class="path">mdi/data/gazetteer.py</span>.</li>
+        <li>Their speeds are sampled from real AIS speed distributions per ship type (MarineCadastre data, computed by <span class="path">scripts/ais_stats.py</span>).</li>
+        <li>Each ship keeps 6 hours of track. A ship that stops reporting for over 30 minutes is flagged as silent ("AIS dark").</li>
+        <li>Ships near an incident are found with a BallTree nearest-neighbour search using haversine distance; these become "ships to alert" in the plan.</li>
+        <li>The ship card (<span class="path">Fleet.plain</span>, endpoint <span class="path">/api/vessels/{mmsi}/card</span>) says in plain words where the ship is heading and, if an open incident is within 60 nm, how soon it could reach it.</li>
+        <li>A real feed only has to call <span class="path">Fleet.ingest(mmsi, lat, lon, sog, cog, ts)</span>; nothing else changes.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>How is the rescue plan generated?</summary>
+      <p>In <span class="path">mdi/ops/planner.py</span>, function <span class="path">plan()</span>, called by the autopilot every time the incident changes.</p>
+      <ul>
+        <li><b>Roles.</b> A table (<span class="path">ROLES</span>) maps each emergency to the jobs needed. Capsizing needs helicopter rescue, a fast boat and a patrol ship; a medical emergency needs a medevac; engine failure needs a tow.</li>
+        <li><b>Sizing.</b> Life-threatening roles are sized to the number of people on board and each unit's capacity.</li>
+        <li><b>Units.</b> Coast guard stations and their boats, ships and helicopters come from <span class="path">coast_guard_assets()</span> in <span class="path">response/engine.py</span>. ETA = distance ÷ speed for that kind of unit. The fastest free unit per role wins; busy units are skipped; helicopters are grounded above 45 kn of wind.</li>
+        <li><b>Ships of opportunity.</b> AIS ships within 20 nm are added as "alert nearby ships".</li>
+        <li><b>Search area.</b> From the drift forecast (next question).</li>
+        <li><b>Advice to the caller.</b> One sentence per emergency type ("Close doors and vents to the fire, life jackets on…").</li>
+        <li><b>Full SAR plan</b> (<span class="path">sar_action_plan()</span>), following the IAMSAR manual: emergency phase (INCERFA, ALERFA, DETRESFA), SAR mission coordinator, on-scene coordinator, datum and search radius, each unit's task with search pattern and track spacing, radio channels, who to notify (including an interpreter for the zone's language), medical arrangements, SITREP schedule and when to end the operation.</li>
+        <li><b>Safety.</b> No plan from an implausible position. A corrected position re-routes units already under way.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>How is the drift and search area worked out?</summary>
+      <p>In <span class="path">mdi/response/engine.py</span>, <span class="path">drift_particles()</span>.</p>
+      <ul>
+        <li>Monte Carlo simulation: 300 to 1,000 particles each pushed by the current, by the wind times a leeway factor for that kind of object (a person in the water drifts differently from a fishing boat), with random spread.</li>
+        <li>Weather comes from Open-Meteo when online; offline (<span class="path">MDI_OFFLINE=1</span>) it uses a fixed fallback: wind from 240° at 15 kn, current to 60° at 0.6 kn.</li>
+        <li>A LightGBM model (<span class="path">scripts/train_drift_ml.py</span>) learned the error of the physics model against real NOAA drifting buoys and corrects it.</li>
+        <li>The 90% search radius is the larger of the Monte Carlo spread and a conformal radius calibrated on real buoys.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>How does the Bayesian search work?</summary>
+      <p>In <span class="path">mdi/ops/search.py</span>.</p>
+      <ul>
+        <li><b>Prior:</b> drift particles counted on a 24 × 24 grid, blended with a Gaussian at the conformal radius.</li>
+        <li><b>Next box:</b> the box that maximises the sum of probability × probability of detection, found quickly with 2-D prefix sums.</li>
+        <li><b>Detection:</b> POD = 1 − exp(−W/S), where W is the sweep width (depends on the unit and the object) and S is the track spacing.</li>
+        <li><b>Update after a leg with no find:</b> p′ = p(1 − POD) / (1 − Σ p·POD).</li>
+        <li><b>Probability of success</b> so far is shown as a bar on the card.</li>
+        <li>The casualty's true cell is drawn once from the prior and kept on the server, so a find in the demo is statistically honest, not scripted.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>How do the two kinds of handover work?</summary>
+      <p><b>Shift handover</b> (same centre, outgoing officer to incoming officer), in <span class="path">incidents.py</span> (<span class="path">start_handover</span>, <span class="path">accept_handover</span>):</p>
+      <ul>
+        <li>Step 1: the outgoing officer presses <b>Hand over watch</b>, sees an automatic summary of open incidents and alarms, and adds a note.</li>
+        <li>Step 2: the incoming officer in the same region ticks "I have read the open incidents" and presses <b>I have the watch</b>. Until then the outgoing officer stays responsible. Both steps are audited.</li>
+      </ul>
+      <p><b>Region transfer</b> (case moves to another MRCC), in <span class="path">incidents.py</span> (<span class="path">drift_region_check</span>, <span class="path">propose_transfer</span>, <span class="path">decide_transfer</span>):</p>
+      <ul>
+        <li>After each plan, the drift is forecast 6 h ahead. If at least 50% of it lies in another MRCC's region, a transfer is proposed and both centres get an alert.</li>
+        <li>The receiving centre can open the case and presses <b>Take over the case</b> or <b>Decline</b>. Only the receiving centre (or HQ) can accept.</li>
+        <li>After acceptance the case belongs to the new MRCC; the old one keeps seeing it. The owner can also propose a transfer by hand.</li>
+        <li>Demo: call 7, Kanni Amman, off Kanyakumari in Kochi's area, drifts into Chennai's region.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>How are alerts raised and escalated?</summary>
+      <p>In <span class="path">mdi/ops/alerts.py</span>.</p>
+      <ul>
+        <li>Rules turn a report into INFO, WARNING, URGENT or DISTRESS alerts: critical severity, no position yet, near a zone border, near the India–Sri Lanka boundary, several vessels, possible hoax (no AIS traffic nearby), relay, implausible position, region transfer.</li>
+        <li>One row per region that should see it; a DISTRESS alert is not repeated while it is unacknowledged.</li>
+        <li>Unacknowledged alarms escalate: to the supervisor after 60 s, to the regional commander after 180 s.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>How do the Indian-language calls work?</summary>
+      <ul>
+        <li>10 coastal languages are registered in <span class="path">mdi/ops/languages.py</span>: English, Hindi, Gujarati, Marathi, Konkani, Kannada, Malayalam, Tamil, Telugu, Odia, Bengali by zone.</li>
+        <li>Each caller turn in an Indian language goes through Whisper twice: once in that language (shown on the card, kept with the incident) and once in English (numbers, names and gist for extraction).</li>
+        <li>The MRCC read-back of position, POB and nature of distress is trusted unless the caller objects. This corrects what the noisy audio garbled.</li>
+        <li>The demo calls (<span class="path">scripts/make_demo_calls.py</span>) mix Windows offline voices for English with MMS-TTS for the Indian-language segments, then add marine noise and a VHF radio effect.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>How are accounts, roles and the audit log handled?</summary>
+      <ul>
+        <li>Roles: operator and supervisor can act in their region; admin can act anywhere; liaison and auditor are read-only (<span class="path">auth.py</span>).</li>
+        <li>Each user belongs to a region (west, east, andaman) or HQ. You only see your region's cases, unless a case was handed to you or you use break-glass with a reason (audited, owner alerted).</li>
+        <li>Every sign-in, edit, decision, alert and handover goes into the audit log. Each entry stores the hash of the previous one, so any edit to history is detected (<span class="path">store.py</span>).</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<section id="models">
+  <h2>Models: what we built and what we used ready-made</h2>
+  <p><span class="tag ours">trained by us</span> means we generated the data, trained it and evaluated it. <span class="tag pre">pretrained</span> means an open model used as is or with light configuration. <span class="tag rule">our algorithm</span> means our own logic, not a learned model.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Component</th><th>Kind</th><th>Where</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>CRF entity tagger</td><td><span class="tag ours">trained by us</span></td><td><span class="path">nlp/ner.py</span></td><td>Finds vessel names, positions, POB, MMSI in the transcript</td></tr>
+      <tr><td>Incident classifier</td><td><span class="tag ours">trained by us</span></td><td><span class="path">nlp/models.py</span></td><td>TF-IDF word + character n-grams, one-vs-rest logistic regression; multi-label emergency type</td></tr>
+      <tr><td>Severity model</td><td><span class="tag ours">trained by us</span></td><td><span class="path">nlp/models.py</span></td><td>Ordinal logistic regression, temperature-scaled, with 90% conformal sets</td></tr>
+      <tr><td>Drift correction</td><td><span class="tag ours">trained by us</span></td><td><span class="path">scripts/train_drift_ml.py</span></td><td>LightGBM learns the physics model's error on real buoys</td></tr>
+      <tr><td>LLM routing policy</td><td><span class="tag ours">trained by us</span></td><td><span class="path">scripts/evaluate_llm.py</span></td><td>Per field, learns whether to trust the CRF or the LLM</td></tr>
+      <tr><td>Whisper small</td><td><span class="tag pre">pretrained</span></td><td><span class="path">speech.py</span></td><td>English speech recognition (faster-whisper, CPU)</td></tr>
+      <tr><td>Indic Whisper</td><td><span class="tag pre">pretrained</span></td><td><span class="path">speech.py</span></td><td>Whisper checkpoints fine-tuned by others on Hindi, Tamil, Malayalam speech</td></tr>
+      <tr><td>NLLB</td><td><span class="tag pre">pretrained</span></td><td><span class="path">speech.py</span></td><td>Translation from Indian languages to English</td></tr>
+      <tr><td>MMS-TTS</td><td><span class="tag pre">pretrained</span></td><td><span class="path">speech.py</span></td><td>Text to speech in Indian languages for the synthetic test and demo calls</td></tr>
+      <tr><td>Qwen2.5-1.5B</td><td><span class="tag pre">pretrained</span></td><td><span class="path">nlp/llm.py</span></td><td>Optional field extraction; every value must quote the transcript</td></tr>
+      <tr><td>Safety layer</td><td><span class="tag rule">our algorithm</span></td><td><span class="path">nlp/safety.py</span></td><td>Radio-procedure rules wrapped around the models</td></tr>
+      <tr><td>Planner, SAR plan</td><td><span class="tag rule">our algorithm</span></td><td><span class="path">ops/planner.py</span></td><td>Unit selection and IAMSAR plan</td></tr>
+      <tr><td>Bayesian search</td><td><span class="tag rule">our algorithm</span></td><td><span class="path">ops/search.py</span></td><td>Probability map, detection model, Bayes update, box allocation</td></tr>
+      <tr><td>Monitoring</td><td><span class="tag rule">our algorithm</span></td><td><span class="path">ops/monitoring.py</span></td><td>PSI, KS test and CUSUM on live signals</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="ds">
+  <h2>Where the data science concepts are used</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Concept</th><th>Used for</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td>Synthetic data generation</td><td>20,000 labelled dialogues; labels sampled before the text is written, so spans are exact</td><td><span class="path">mdi/data/generator.py</span></td></tr>
+      <tr><td>Leakage control</td><td>Test calls use vessel names, places and phrasings never seen in training; drift CV grouped by buoy</td><td><span class="path">generator.py</span>, <span class="path">train_drift_ml.py</span></td></tr>
+      <tr><td>Sequence labelling (CRF), feature engineering</td><td>Entity extraction, entity-level F1</td><td><span class="path">nlp/ner.py</span></td></tr>
+      <tr><td>Text classification, TF-IDF, baselines</td><td>Emergency type vs a keyword-rule baseline</td><td><span class="path">nlp/models.py</span></td></tr>
+      <tr><td>Ordinal regression</td><td>Severity has an order (LOW &lt; … &lt; CRITICAL)</td><td><span class="path">nlp/models.py</span></td></tr>
+      <tr><td>Probability calibration</td><td>Temperature scaling, expected calibration error (ECE), reliability diagram</td><td><span class="path">nlp/models.py</span>, <span class="path">severity_diagnostics.py</span></td></tr>
+      <tr><td>Conformal prediction</td><td>90% severity sets; conformal search radius from real buoys</td><td><span class="path">nlp/models.py</span>, <span class="path">validate_drift.py</span></td></tr>
+      <tr><td>Explainability</td><td>Exact linear SHAP contributions; every field shows the words it came from</td><td><span class="path">pipeline.py</span></td></tr>
+      <tr><td>Bootstrap confidence intervals, stratified evaluation</td><td>Results by language, caller style, seen vs unseen names</td><td><span class="path">train_and_evaluate.py</span></td></tr>
+      <tr><td>Robustness analysis</td><td>Accuracy as word error rate rises; external validation on real radio data</td><td><span class="path">train_and_evaluate.py</span>, <span class="path">evaluate_seaalert.py</span>, <span class="path">evaluate_martts.py</span></td></tr>
+      <tr><td>Signal processing</td><td>VHF band-pass, SNR mixing, clipping, fades</td><td><span class="path">mdi/audio/channel.py</span></td></tr>
+      <tr><td>Monte Carlo simulation</td><td>Drift forecast and search area</td><td><span class="path">response/engine.py</span></td></tr>
+      <tr><td>Physics-informed ML</td><td>LightGBM learns the residual of the physics drift model</td><td><span class="path">train_drift_ml.py</span></td></tr>
+      <tr><td>Optimisation</td><td>Hungarian assignment of units to incidents; greedy search-box allocation</td><td><span class="path">response/engine.py</span>, <span class="path">ops/search.py</span></td></tr>
+      <tr><td>Bayesian inference</td><td>Search map updated after every leg; probability of success</td><td><span class="path">ops/search.py</span></td></tr>
+      <tr><td>Geospatial analysis</td><td>Haversine distance, BallTree nearest neighbours, point-in-polygon zones</td><td><span class="path">ops/ais.py</span>, <span class="path">ops/zones.py</span></td></tr>
+      <tr><td>Drift detection (monitoring)</td><td>PSI, Kolmogorov–Smirnov, CUSUM; alarm 4 calls after a noisier radio site starts</td><td><span class="path">ops/monitoring.py</span>, <span class="path">monitoring_demo.py</span></td></tr>
+      <tr><td>Active learning</td><td>Which calls to label first: uncertainty, diversity, warm start vs random</td><td><span class="path">scripts/active_learning.py</span></td></tr>
+      <tr><td>Transfer learning</td><td>Indic Whisper checkpoints; optional LoRA fine-tune notebook</td><td><span class="path">speech.py</span>, <span class="path">notebooks/</span></td></tr>
+      <tr><td>LLM structured extraction</td><td>JSON-schema output, grounding guard, learned routing</td><td><span class="path">nlp/llm.py</span></td></tr>
+      <tr><td>Load and concurrency testing</td><td>200 extractions at 40 at once, 8 simultaneous live calls</td><td><span class="path">scripts/brutal_test.py</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="features">
+  <h2>All features</h2>
+  <div class="grid2">
+    <div class="feat"><h3>Calls and speech</h3><ul>
+      <li>Autopilot watch: calls arrive and are processed with no clicks</li>
+      <li>Live transcript as the caller speaks; push-to-talk utterances</li>
+      <li>10 coastal languages; two-pass recognition for code-mixed calls</li>
+      <li>Caller's own words kept beside the English</li>
+      <li>End a call mid-call</li>
+      <li>Microphone input, uploaded recordings, call library</li>
+      <li>Latency harness with packet loss, jitter, satellite delay</li>
+    </ul></div>
+    <div class="feat"><h3>Understanding and safety</h3><ul>
+      <li>Vessel, position, POB, MMSI, emergency type, with evidence</li>
+      <li>Calibrated severity with a 90% conformal set</li>
+      <li>Negation, MAYDAY floors, cancellation, MAYDAY RELAY</li>
+      <li>MRCC read-back accepted unless the caller objects</li>
+      <li>Impossible and implausible positions rejected</li>
+      <li>Collision: every vessel listed as a party</li>
+      <li>Repeat-call merge; possible-hoax flag</li>
+      <li>Operator corrections, kept and audited</li>
+    </ul></div>
+    <div class="feat"><h3>Planning and search</h3><ul>
+      <li>Units per emergency, sized to people on board, with ETAs</li>
+      <li>Nearby ships from AIS to alert</li>
+      <li>Drift forecast and 90% search radius</li>
+      <li>Full IAMSAR-style SAR plan</li>
+      <li>Send help / Hold / Resolved; units move on the map</li>
+      <li>Re-routing when the position is corrected</li>
+      <li>Bayesian search heatmap, next box, probability of success</li>
+    </ul></div>
+    <div class="feat"><h3>Operations</h3><ul>
+      <li>Accounts per region; 5 roles; read-only roles</li>
+      <li>3 regions, 11 zones, border buffer, boundary line</li>
+      <li>Alerts with acknowledgement and escalation; alarm sound</li>
+      <li>Two-step shift handover with automatic summary</li>
+      <li>Region transfer when a casualty drifts into another MRCC's area</li>
+      <li>Break-glass access with reason</li>
+      <li>Tamper-evident audit log</li>
+    </ul></div>
+    <div class="feat"><h3>Console (web/)</h3><ul>
+      <li>Watch: chart with calls, ships, units and search; case board by stage; focus card; timeline; status counts</li>
+      <li>Plain-language ship card</li>
+      <li>Incidents case file with search map</li>
+      <li>Models page: every evaluation, active-learning and drift charts</li>
+      <li>Light and dark theme; works with no internet</li>
+    </ul></div>
+    <div class="feat"><h3>Data science extras</h3><ul>
+      <li>Model monitoring (PSI, KS, CUSUM)</li>
+      <li>Active-learning experiment</li>
+      <li>External validation on real radio data (SeaAlert, MARTTS)</li>
+      <li>Drift model validated on real NOAA buoys</li>
+      <li>Stress test: 147 live checks</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="training">
+  <h2>Training and evaluation (done once, offline)</h2>
+  <ol class="steps">
+    <li><div><b>Generate data.</b> <span class="path">scripts/generate_dataset.py</span> writes 20,000 synthetic dialogues (English, Hindi, Tamil, Malayalam; 3 caller styles) into train, validation and test.</div></li>
+    <li><div><b>Train.</b> <span class="path">scripts/train_and_evaluate.py</span> trains the CRF, the classifier and the severity model, calibrates on validation, fits the conformal sets, and saves <span class="path">models/pipeline.joblib</span>.</div></li>
+    <li><div><b>Evaluate.</b> Safety layer (<span class="path">evaluate_safety.py</span>), real radio data (<span class="path">evaluate_seaalert.py</span>, <span class="path">evaluate_martts.py</span>), speech recognition (<span class="path">evaluate_asr.py</span>, <span class="path">evaluate_indic_asr.py</span>), drift (<span class="path">train_drift_ml.py</span>, <span class="path">validate_drift.py</span>). Results go to <span class="path">reports/</span>.</div></li>
+    <li><div><b>Make demo calls.</b> <span class="path">scripts/make_demo_calls.py</span> builds the 7 demo calls in <span class="path">data/audio_demo/</span>.</div></li>
+  </ol>
+  <h3>Headline results</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Component</th><th>Result</th><th>Baseline</th></tr></thead>
+    <tbody>
+      <tr><td>Entity extraction (CRF)</td><td>micro-F1 0.89 on unseen names</td><td>–</td></tr>
+      <tr><td>Emergency type</td><td>macro-F1 0.89</td><td>keyword rules 0.80</td></tr>
+      <tr><td>Severity</td><td>accuracy 81%, ECE 0.073, conformal coverage 89%</td><td>majority 46%</td></tr>
+      <tr><td>Real radio dialogues (MARTTS)</td><td>position 1.00, MMSI 0.82</td><td>zero-shot 0.00 / 0.44</td></tr>
+      <tr><td>Hindi speech over VHF</td><td>WER 0.28 (Indic Whisper)</td><td>Whisper-small 0.73</td></tr>
+      <tr><td>Drift, 24 h, real buoys</td><td>8.9 nm error</td><td>physics alone 9.1 nm</td></tr>
+      <tr><td>Demo calls end to end</td><td>7 of 7 correct (3 Indian-language, 4 English)</td><td>–</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="data">
+  <h2>Data sources</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Data</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td>Our synthetic dialogues</td><td>Training and testing the language models</td></tr>
+      <tr><td>SeaAlert, MARTTS</td><td>External validation on real maritime radio messages</td></tr>
+      <tr><td>Kathbath</td><td>Real Indian-language speech for testing speech recognition</td></tr>
+      <tr><td>NOAA drifting buoys, ERA5 / Copernicus</td><td>Training and validating the drift model</td></tr>
+      <tr><td>MarineCadastre AIS</td><td>Real ship speed distributions for the simulated fleet</td></tr>
+      <tr><td>Natural Earth, GEBCO</td><td>Offline coastline, land mask and depth</td></tr>
+      <tr><td>MUSAN noise</td><td>Real background noise for the radio simulator</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Real Indian Coast Guard recordings are not publicly available. The demo uses synthetic calls; <span class="path">scripts/import_recorded_calls.py</span> swaps in human recordings made from <span class="path">docs/RECORDING_SCRIPT.md</span>.</p>
+</section>
+
+<section id="run">
+  <h2>Run and test</h2>
+  <ul>
+    <li>Start offline: <code>$env:MDI_OFFLINE = "1"; .venv\Scripts\uvicorn mdi.api:app --port 8000</code>, open <code>http://localhost:8000</code>.</li>
+    <li>Demo accounts are in <span class="path">data/seed_users.json</span> (for example <code>op.mumbai</code>, <code>op.chennai</code>, <code>sup.mumbai</code>, <code>admin.hq</code>, <code>auditor</code>).</li>
+    <li>On Watch: <b>reset</b>, then <b>Start live watch</b>. Seven calls take about 8 minutes.</li>
+    <li>Unit tests: <code>python -m pytest tests</code> (75 tests).</li>
+    <li>Stress test against the running server: <code>python scripts/brutal_test.py</code> (147 checks: roles, fuzzing, load, autopilot, handovers, region transfer, search, frontend, audit chain).</li>
+    <li>Step-by-step demo script: <span class="path">docs/DEMO.md</span>. Diagrams of everything: <span class="path">docs/ARCHITECTURE.md</span>.</li>
+  </ul>
+</section>
+</main>
+</div>

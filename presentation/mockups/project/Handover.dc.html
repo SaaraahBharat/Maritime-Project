@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shift handover</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2B5A8C}a:hover{color:#1E4470}
+</style>
+</helmet>
+<div style="width: 1000px; height: 640px; box-sizing: border-box; background: #FAF7F0; color: #1E2A36; font-family: Inter, system-ui, sans-serif; padding: 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px">
+
+  <section style="background: #FFFDF8; border: 1px solid #E8E1D2; border-radius: 20px; padding: 26px; display: flex; flex-direction: column; gap: 16px" aria-label="Step 1, outgoing officer">
+    <div style="font-size: 13px; font-weight: 600; color: #1D6E7A">Step 1 · Priya, ending her watch</div>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; line-height: 1.2">Hand over the watch</h1>
+    <p style="margin: 0; color: #3D4A57; line-height: 1.55">This summary was written for you. Add a note if something isn't obvious.</p>
+    <div style="display: flex; flex-direction: column; gap: 8px; font-size: 15px">
+      <div style="display: flex; gap: 10px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 50%; background: #D2463F" aria-hidden="true"></span><span><b>Sagar Rani</b>: capsizing, rescue boat 12 min out</span></div>
+      <div style="display: flex; gap: 10px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 50%; background: #E8873A" aria-hidden="true"></span><span><b>Ocean Pearl</b>: fire, ship on the way</span></div>
+      <div style="display: flex; gap: 10px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 50%; background: #2B5A8C" aria-hidden="true"></span><span><b>Matsya Devi</b>: on hold, tow ready</span></div>
+      <div style="display: flex; gap: 10px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 50%; background: #5B6672" aria-hidden="true"></span><span>1 alarm not yet acknowledged</span></div>
+    </div>
+    <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">Note for the next officer
+      <textarea style="font: inherit; font-weight: 400; min-height: 72px; border: 1px solid #D9D0BE; border-radius: 12px; padding: 10px 12px; background: #FAF7F0; resize: none">Matsya Devi asked for a call back at 15:00.</textarea>
+    </label>
+    <div style="flex: 1"></div>
+    <button type="button" style="font: inherit; font-size: 16px; font-weight: 600; color: #FFFFFF; background: #2B5A8C; border: 0; border-radius: 12px; padding: 14px; min-height: 52px">Hand over</button>
+  </section>
+
+  <section style="background: #FFFDF8; border: 1px solid #E8E1D2; border-radius: 20px; padding: 26px; display: flex; flex-direction: column; gap: 16px" aria-label="Step 2, incoming officer">
+    <div style="font-size: 13px; font-weight: 600; color: #B85F1B">Step 2 · Arjun, starting his watch</div>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; line-height: 1.2">Priya is handing you the watch</h1>
+    <p style="margin: 0; color: #3D4A57; line-height: 1.55">3 open incidents and 1 alarm move to you when you accept. Until then Priya stays responsible.</p>
+    <div style="background: #FDF3E8; border-radius: 14px; padding: 14px 16px; font-size: 15px; line-height: 1.5">
+      <div style="font-size: 13px; font-weight: 600; color: #B85F1B">Priya's note</div>
+      Matsya Devi asked for a call back at 15:00.
+    </div>
+    <label style="display: flex; gap: 10px; align-items: center; font-size: 15px">
+      <input type="checkbox" checked="checked" style="width: 20px; height: 20px">
+      I have read the open incidents
+    </label>
+    <div style="flex: 1"></div>
+    <div style="display: flex; gap: 10px">
+      <button type="button" style="flex: 2; font: inherit; font-size: 16px; font-weight: 600; color: #FFFFFF; background: #1D6E7A; border: 0; border-radius: 12px; padding: 14px; min-height: 52px">I have the watch</button>
+      <button type="button" style="flex: 1; font: inherit; font-size: 16px; color: #1E2A36; background: #FFFDF8; border: 1px solid #D9D0BE; border-radius: 12px; padding: 14px; min-height: 52px">Ask a question</button>
+    </div>
+    <div style="font-size: 12px; color: #5B6672">Both steps are written to the audit log with the time.</div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":640}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

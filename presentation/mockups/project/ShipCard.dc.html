@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ship card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2B5A8C}a:hover{color:#1E4470}
+</style>
+</helmet>
+<div style="width: 460px; height: 640px; box-sizing: border-box; background: #FFFDF8; color: #1E2A36; font-family: Inter, system-ui, sans-serif; padding: 28px; display: flex; flex-direction: column; gap: 18px; border-radius: 20px">
+  <div style="display: flex; align-items: flex-start; gap: 14px">
+    <div style="width: 52px; height: 52px; border-radius: 14px; background: #E6F3F5; display: flex; align-items: center; justify-content: center">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1D6E7A" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 15l2 4h14l2-4H3z"></path><path d="M12 4v11M12 4l6 8H12"></path></svg>
+    </div>
+    <div style="flex: 1">
+      <div style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px">Manjula</div>
+      <div style="color: #5B6672; font-size: 14px; margin-top: 2px">Indian fishing boat · 18 m</div>
+    </div>
+    <button type="button" aria-label="Close" style="font: inherit; font-size: 22px; background: transparent; border: 0; color: #5B6672; min-width: 44px; min-height: 44px">×</button>
+  </div>
+
+  <p style="margin: 0; font-size: 18px; line-height: 1.55">Heading <b>north-east at 4 knots</b>, about <b>13 nautical miles</b> from Sagar Rani. It could reach them in <b>3 h 10 min</b>.</p>
+
+  <div style="display: flex; flex-direction: column; gap: 0; border-top: 1px solid #EEE8DB">
+    <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #EEE8DB; font-size: 15px"><span style="color: #5B6672">Status</span><span style="display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #2AA3B5" aria-hidden="true"></span>Fishing, reporting normally</span></div>
+    <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #EEE8DB; font-size: 15px"><span style="color: #5B6672">Last heard</span><span>2 minutes ago</span></div>
+    <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #EEE8DB; font-size: 15px"><span style="color: #5B6672">Going to</span><span>Chennai harbour</span></div>
+    <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #EEE8DB; font-size: 15px"><span style="color: #5B6672">Area</span><span>Tamil Nadu North</span></div>
+  </div>
+
+  <div style="background: #F4EFE4; border-radius: 14px; padding: 14px 16px; font-size: 13px; color: #3D4A57; line-height: 1.5">
+    Where this comes from: the ship's AIS transponder broadcasts its position every few seconds; coastal receivers pick it up. In this demo the traffic is simulated from real Indian AIS speed patterns.
+  </div>
+
+  <div style="flex: 1"></div>
+  <div style="display: flex; gap: 10px">
+    <button type="button" style="flex: 1; font: inherit; font-weight: 600; color: #FFFFFF; background: #2B5A8C; border: 0; border-radius: 12px; padding: 14px; min-height: 48px">Ask to help</button>
+    <button type="button" style="flex: 1; font: inherit; color: #1E2A36; background: #FFFDF8; border: 1px solid #D9D0BE; border-radius: 12px; padding: 14px; min-height: 48px">Show its track</button>
+  </div>
+  <details style="font-size: 13px; color: #5B6672">
+    <summary style="cursor: pointer">Technical details</summary>
+    <div style="margin-top: 8px; line-height: 1.6">MMSI 419868923 · flag India · course 42° · speed 4.1 kn · 13°20.4′N 80°18.9′E</div>
+  </details>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":460,"height":640}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

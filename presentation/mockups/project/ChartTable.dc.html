@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chart table</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2B5A8C}a:hover{color:#1E4470}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #DCE8EC; color: #1E2A36; font-family: Inter, system-ui, sans-serif; position: relative; overflow: hidden">
+
+  <svg style="position: absolute; inset: 0; width: 100%; height: 100%" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path d="M0 0 H520 C540 120 500 220 560 340 C610 440 590 560 640 660 C680 760 660 840 700 900 H0 Z" fill="#FAF7F0"></path>
+    <path d="M520 0 C560 120 520 220 590 340 C640 440 620 560 670 660 C710 760 690 840 730 900" fill="none" stroke="#B9CCD3" stroke-width="1.2"></path>
+    <path d="M560 0 C610 120 570 220 640 340 C690 440 670 560 720 660 C760 760 740 840 780 900" fill="none" stroke="#C8D8DD" stroke-width="1"></path>
+    <path d="M630 0 C690 120 650 220 720 340 C770 440 750 560 800 660 C840 760 820 840 860 900" fill="none" stroke="#D3E0E4" stroke-width="1"></path>
+    <g transform="translate(1340 800)" stroke="#9FB6BE" fill="none">
+      <circle r="38"></circle><circle r="26"></circle>
+      <path d="M0 -46 L6 0 L0 46 L-6 0 Z" fill="#9FB6BE"></path>
+      <path d="M-46 0 L0 6 L46 0 L0 -6 Z"></path>
+    </g>
+    <circle cx="905" cy="430" r="120" fill="#2AA3B5" opacity="0.14"></circle>
+    <circle cx="905" cy="430" r="62" fill="#E8873A" opacity="0.28"></circle>
+    <circle cx="905" cy="430" r="22" fill="#D2463F" opacity="0.55"></circle>
+    <path d="M640 380 L890 428" stroke="#2B5A8C" stroke-width="2.5" stroke-dasharray="7 6"></path>
+    <path d="M700 250 L760 268 L752 276 Z" fill="#1D6E7A"></path>
+    <path d="M1100 300 L1160 318 L1152 326 Z" fill="#2B5A8C"></path>
+    <path d="M1010 620 L1070 610 L1064 620 Z" fill="#1D6E7A"></path>
+    <circle cx="800" cy="720" r="7" fill="#E8873A" stroke="#FFFFFF" stroke-width="2.5"></circle>
+    <circle cx="905" cy="430" r="9" fill="#D2463F" stroke="#FFFFFF" stroke-width="3"></circle>
+    <circle cx="640" cy="380" r="7" fill="#2B5A8C" stroke="#FFFFFF" stroke-width="2.5"></circle>
+  </svg>
+
+  <header style="position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 18px 28px">
+    <div style="display: flex; align-items: center; gap: 10px; background: #FFFDF8; padding: 10px 16px; border-radius: 14px">
+      <svg width="22" height="22" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#2B5A8C"></circle><path d="M5 15c3-3 5 2 8 0s5 2 8 0" stroke="#FAF7F0" stroke-width="2" fill="none" stroke-linecap="round"></path></svg>
+      <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600">Tidewatch</span>
+      <span style="color: #5B6672; font-size: 13px">· Chennai sector</span>
+    </div>
+    <div style="flex: 1"></div>
+    <div style="display: flex; gap: 6px; background: #FFFDF8; padding: 6px; border-radius: 14px; flex-wrap: wrap">
+      <button type="button" style="font: inherit; font-size: 13px; font-weight: 600; background: #1E2A36; color: #FAF7F0; border: 0; border-radius: 10px; padding: 8px 14px; min-height: 36px">Calls</button>
+      <button type="button" style="font: inherit; font-size: 13px; background: transparent; color: #1E2A36; border: 0; border-radius: 10px; padding: 8px 14px; min-height: 36px">Ships</button>
+      <button type="button" style="font: inherit; font-size: 13px; background: transparent; color: #1E2A36; border: 0; border-radius: 10px; padding: 8px 14px; min-height: 36px">Our units</button>
+    </div>
+    <a href="Handover.dc.html" style="background: #FFFDF8; padding: 10px 16px; border-radius: 14px; text-decoration: none; color: #1E2A36; font-size: 14px; font-weight: 500">Hand over watch</a>
+  </header>
+
+  <div style="position: absolute; left: 930px; top: 300px; width: 380px; background: #FFFDF8; border-radius: 18px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 10px 30px rgba(30,42,54,0.10)">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span style="background: #D2463F; color: #FFFFFF; font-weight: 600; font-size: 12px; padding: 4px 10px; border-radius: 999px">Critical</span>
+      <span style="color: #1D6E7A; font-size: 13px; font-weight: 600">Live · 0:41</span>
+      <div style="flex: 1"></div>
+      <button type="button" aria-label="End call" style="font: inherit; font-size: 13px; color: #A9322C; background: transparent; border: 1px solid #E9B5B1; border-radius: 10px; padding: 6px 10px; min-height: 36px">End call</button>
+    </div>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 24px; line-height: 1.2">Sagar Rani is capsizing</h1>
+    <p style="margin: 0; color: #3D4A57; line-height: 1.55">12 people. Rescue boat from Chennai can be there in <b style="color: #1E2A36">32 min</b>.</p>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <button type="button" style="font: inherit; font-weight: 600; color: #FFFFFF; background: #2B5A8C; border: 0; border-radius: 12px; padding: 12px 22px; min-height: 48px">Send help</button>
+      <button type="button" style="font: inherit; color: #1E2A36; background: #FFFDF8; border: 1px solid #D9D0BE; border-radius: 12px; padding: 12px 18px; min-height: 48px">Hold</button>
+      <button type="button" style="font: inherit; color: #1E2A36; background: #FFFDF8; border: 1px solid #D9D0BE; border-radius: 12px; padding: 12px 18px; min-height: 48px">Resolved</button>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 820px; top: 700px; background: #FFFDF8; border-radius: 12px; padding: 8px 12px; font-size: 13px">
+    <b>Ocean Pearl</b> <span style="color: #5B6672">· help on the way, 41 min</span>
+  </div>
+
+  <div style="position: absolute; left: 28px; right: 28px; bottom: 22px; background: #FFFDF8; border-radius: 18px; padding: 14px 18px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap">
+    <span style="font-size: 13px; font-weight: 600; color: #5B6672">Today</span>
+    <div style="flex: 1; min-width: 300px; height: 34px; position: relative; background: #F4EFE4; border-radius: 10px">
+      <span style="position: absolute; left: 12%; top: 8px; width: 18px; height: 18px; border-radius: 50%; background: #2AA3B5" title="Blue Heron, found"></span>
+      <span style="position: absolute; left: 46%; top: 8px; width: 18px; height: 18px; border-radius: 50%; background: #E8873A" title="Ocean Pearl"></span>
+      <span style="position: absolute; left: 63%; top: 8px; width: 18px; height: 18px; border-radius: 50%; background: #2B5A8C" title="Matsya Devi, on hold"></span>
+      <span style="position: absolute; left: 88%; top: 5px; width: 24px; height: 24px; border-radius: 50%; background: #D2463F; box-shadow: 0 0 0 5px rgba(210,70,63,0.18)" title="Sagar Rani, live"></span>
+    </div>
+    <span style="font-size: 13px; color: #5B6672">4 calls · 1 live</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

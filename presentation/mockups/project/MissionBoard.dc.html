@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mission board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2B5A8C}a:hover{color:#1E4470}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #F6F2E9; color: #1E2A36; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 20px 32px">
+    <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px">Watch board</span>
+    <span style="color: #5B6672; font-size: 14px">MRCC Mumbai · 14:20 IST · 4 open</span>
+    <div style="flex: 1"></div>
+    <div style="display: flex; align-items: center; gap: 10px; background: #FFFDF8; border: 1px solid #E8E1D2; border-radius: 12px; padding: 8px 14px">
+      <span style="width: 10px; height: 10px; border-radius: 50%; background: #2AA3B5" aria-hidden="true"></span>
+      <span style="font-size: 14px">Listening for calls</span>
+      <button type="button" style="font: inherit; font-size: 13px; background: transparent; border: 1px solid #D9D0BE; border-radius: 8px; padding: 6px 10px; min-height: 36px">Pause</button>
+    </div>
+    <a href="Handover.dc.html" style="font-size: 14px; font-weight: 500; text-decoration: none; padding: 10px 16px; background: #1E2A36; color: #FAF7F0; border-radius: 12px">Hand over watch</a>
+  </header>
+
+  <main style="flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding: 4px 32px 32px; box-sizing: border-box; max-width: 1440px; width: 100%; margin: 0 auto">
+
+    <section style="display: flex; flex-direction: column; gap: 12px" aria-label="Incoming">
+      <h2 style="margin: 0; font-size: 14px; font-weight: 600; color: #5B6672; display: flex; justify-content: space-between">Incoming <span>1</span></h2>
+      <article style="background: #FFFDF8; border: 2px solid #2AA3B5; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #1D6E7A; font-weight: 600">
+          <span style="width: 8px; height: 8px; border-radius: 50%; background: #2AA3B5" aria-hidden="true"></span>Live · 0:18 · Malayalam
+        </div>
+        <div style="font-weight: 600; font-size: 17px">Listening…</div>
+        <p style="margin: 0; font-size: 14px; color: #3D4A57; line-height: 1.5">“Pan pan, pan pan… fishing boat Matsya Devi… engine failed…”</p>
+        <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; color: #A9322C; background: transparent; border: 1px solid #E9B5B1; border-radius: 10px; padding: 10px; min-height: 44px">End call</button>
+      </article>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 12px" aria-label="Needs a decision">
+      <h2 style="margin: 0; font-size: 14px; font-weight: 600; color: #A9322C; display: flex; justify-content: space-between">Needs your decision <span>1</span></h2>
+      <article style="background: #FFFDF8; border: 1px solid #E8E1D2; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; gap: 8px; align-items: center"><span style="background: #D2463F; color: #FFFFFF; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px">Critical</span><span style="font-size: 13px; color: #5B6672">off Chennai</span></div>
+        <div style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 1.25">Sagar Rani is capsizing, 12 people</div>
+        <div style="font-size: 14px; color: #3D4A57; line-height: 1.5">Send 3 units, first there in <b style="color: #1E2A36">32 min</b>. Ask 3 nearby boats to help.</div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+          <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; color: #FFFFFF; background: #2B5A8C; border: 0; border-radius: 10px; padding: 10px 4px; min-height: 44px">Send</button>
+          <button type="button" style="font: inherit; font-size: 14px; background: #FFFDF8; border: 1px solid #D9D0BE; border-radius: 10px; padding: 10px 4px; min-height: 44px">Hold</button>
+          <button type="button" style="font: inherit; font-size: 14px; background: #FFFDF8; border: 1px solid #D9D0BE; border-radius: 10px; padding: 10px 4px; min-height: 44px">Resolved</button>
+        </div>
+      </article>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 12px" aria-label="Help on the way">
+      <h2 style="margin: 0; font-size: 14px; font-weight: 600; color: #2B5A8C; display: flex; justify-content: space-between">Help on the way <span>1</span></h2>
+      <article style="background: #FFFDF8; border: 1px solid #E8E1D2; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; gap: 8px; align-items: center"><span style="background: #E8873A; color: #1E2A36; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px">High</span><span style="font-size: 13px; color: #5B6672">off Mumbai</span></div>
+        <div style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 1.25">Ocean Pearl, engine-room fire</div>
+        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+          <div><div style="display: flex; justify-content: space-between"><span>Rescue boat</span><span style="color: #5B6672">41 min</span></div><div style="height: 6px; background: #F4EFE4; border-radius: 4px; margin-top: 4px"><div style="width: 38%; height: 6px; background: #2B5A8C; border-radius: 4px"></div></div></div>
+          <div><div style="display: flex; justify-content: space-between"><span>Fire-fighting ship</span><span style="color: #5B6672">3 h 10 min</span></div><div style="height: 6px; background: #F4EFE4; border-radius: 4px; margin-top: 4px"><div style="width: 9%; height: 6px; background: #2B5A8C; border-radius: 4px"></div></div></div>
+        </div>
+      </article>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 12px" aria-label="On scene and closed">
+      <h2 style="margin: 0; font-size: 14px; font-weight: 600; color: #1D6E7A; display: flex; justify-content: space-between">On scene <span>1</span></h2>
+      <article style="background: #FFFDF8; border: 1px solid #E8E1D2; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <div style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 1.25">Blue Heron, person overboard</div>
+        <div style="font-size: 14px; color: #3D4A57">Found by the helicopter after 6 search legs.</div>
+        <div style="height: 10px; background: #F4EFE4; border-radius: 6px"><div style="width: 77%; height: 10px; background: #2AA3B5; border-radius: 6px"></div></div>
+        <div style="font-size: 12px; color: #5B6672">Chance of finding them reached 77%</div>
+        <button type="button" style="font: inherit; font-size: 14px; background: #FFFDF8; border: 1px solid #D9D0BE; border-radius: 10px; padding: 10px; min-height: 44px">Mark resolved</button>
+      </article>
+      <h2 style="margin: 8px 0 0; font-size: 14px; font-weight: 600; color: #5B6672">Closed today · 3</h2>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

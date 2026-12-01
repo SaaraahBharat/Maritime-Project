@@ -1,0 +1,34 @@
+{
+  "policy": {
+    "vessel_name": "llm_first",
+    "mmsi": "llm_first",
+    "position": "crf_first",
+    "pob": "llm_first"
+  },
+  "dev_accuracy": {
+    "vessel_name": {
+      "crf_first": 0.3607,
+      "llm_first": 0.377,
+      "llm": 0.377
+    },
+    "mmsi": {
+      "crf_first": 0.6286,
+      "llm_first": 0.6857,
+      "llm": 0.6571
+    },
+    "position": {
+      "crf_first": 0.8205,
+      "llm_first": 0.8205,
+      "llm": 0.8205
+    },
+    "pob": {
+      "crf_first": 0.8056,
+      "llm_first": 0.8333,
+      "llm": 0.8056
+    }
+  },
+  "dev_sizes": {
+    "seaalert_val": 20,
+    "martts_dev": 24
+  }
+}
