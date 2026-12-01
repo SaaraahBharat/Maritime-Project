@@ -1,7 +1,8 @@
 /* Call library (recorded calls and uploads), model performance, audit log. */
 "use strict";
 
-const C = { current: null, transcript: "", language: "en", report: null };
+const C = { current: null, transcript: "", language: "en", report: null, english: null, original: null };
+const langName = (c) => { try { return new Intl.DisplayNames(["en"], { type: "language" }).of(c); } catch { return c; } };
 
 async function loadCalls() {
   const lang = $("#lang-filter").value;
@@ -18,8 +19,8 @@ function callDetail(title, meta, audio) {
         ${audio ? `<audio controls src="${audio}"></audio>` : ""}
         <div class="transcript" id="call-transcript"></div>
         <div class="btn-row">
-          ${audio ? `<button class="btn" id="btn-asr">Transcribe audio</button>` : ""}
-          ${C.language !== "en" ? `<button class="btn ghost" id="btn-tr">Translate to English</button>` : ""}
+          ${audio && C.current ? `<button class="btn" id="btn-asr">Transcribe audio</button>` : ""}
+          <button class="btn ghost" id="btn-tr"${C.language !== "en" ? "" : " hidden"}>Translate to English</button>
           <label class="toggle"><input type="checkbox" id="use-llm"> LLM assist</label>
           <button class="btn primary" id="btn-extract">Analyse call</button>
         </div></div>
@@ -47,6 +48,12 @@ async function runAsr() {
 }
 
 async function runTranslate() {
+  if (C.english) { // uploads: the English version came with the transcript; toggle between the two
+    const showingEn = C.transcript === C.english;
+    C.transcript = showingEn ? C.original : C.english; renderTranscript();
+    $("#btn-tr").textContent = showingEn ? "Translate to English" : `Show original (${langName(C.language)})`;
+    return;
+  }
   const b = $("#btn-tr"); b.disabled = true; b.innerHTML = `<span class="spinner"></span> Translating`;
   try { const r = await api("/api/translate", { method: "POST", body: { text: C.transcript, language: C.language } }); C.transcript = r.text; renderTranscript(); }
   catch (x) { toast(x.message, "WARNING"); }
@@ -76,14 +83,17 @@ async function createIncident() {
 }
 
 async function upload(file) {
-  C.current = null; C.language = "en"; C.transcript = "";
+  C.current = null; C.language = "en"; C.transcript = ""; C.english = null; C.original = null;
   callDetail(file.name, `uploaded recording · ${(file.size / 1e6).toFixed(1)} MB`, URL.createObjectURL(file));
-  $("#call-transcript").innerHTML = `<p class="muted"><span class="spinner"></span> Transcribing…</p>`;
-  const form = new FormData(); form.append("file", file); form.append("language", "en"); form.append("indic", "true");
+  $("#call-transcript").innerHTML = `<p class="muted"><span class="spinner"></span> Detecting the language and transcribing…</p>`;
+  const form = new FormData(); form.append("file", file); form.append("language", "auto"); form.append("indic", "true");
   try {
     const r = await api("/api/transcribe", { method: "POST", form });
-    C.transcript = r.transcript; renderTranscript();
-    $("#asr-meta").textContent = `ASR ${r.seconds}s · ${r.detected_language} · confidence ${(r.asr_confidence * 100).toFixed(0)}%`;
+    C.language = r.detected_language; C.original = r.transcript; C.english = r.english;
+    C.transcript = r.english || r.transcript; renderTranscript();
+    const b = $("#btn-tr");
+    if (r.english) { b.hidden = false; b.textContent = `Show original (${langName(r.detected_language)})`; }
+    $("#asr-meta").textContent = `ASR ${r.seconds}s · ${langName(r.detected_language)}${r.english ? " · translated to English" : ""} · confidence ${(r.asr_confidence * 100).toFixed(0)}%`;
   } catch (x) { $("#call-transcript").innerHTML = `<p class="error">${esc(x.message)}</p>`; }
 }
 

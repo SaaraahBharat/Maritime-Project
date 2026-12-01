@@ -7,7 +7,7 @@
 
 const W = { map: null, cards: {}, byIncident: {}, audio: null, running: false, dispatches: [], ready: false, search: {},
   focus: null, autoFocus: true, vessels: [], layers: { calls: true, ships: true, units: true, search: true },
-  transfers: [], incRows: {}, events: [], announced: {} };
+  transfers: [], incRows: {}, events: [], announced: {}, moveOpts: {}, moveSel: {}, moveLoading: {} };
 const KIND_LABEL = { helicopter: "Helicopter", boat: "Rescue boat", ship: "Patrol ship", vessel_of_opportunity: "Nearby ship" };
 const VERB = { capsizing: "is capsizing", sinking: "is sinking", flooding: "is taking on water", fire: "has a fire on board",
   explosion: "has had an explosion", engine_failure: "has lost its engine", man_overboard: "has a person overboard",
@@ -179,10 +179,26 @@ function transferBox(c, owner) {
         : `<p class="muted">Waiting for ${esc(t.to_name)} to accept. You stay responsible until they do, and keep seeing the case afterwards.</p>`}</div>`;
   }
   if (!canEdit() || !owner || (owner !== myRegion() && myRegion() !== "hq") || c.status === "closed") return "";
-  const others = Object.entries(REGION_NAME).filter(([k]) => k !== owner && k !== "hq");
-  return `<details class="fmove"><summary>Hand this case to another MRCC…</summary>
-    <div class="fmove-row"><select id="move-to">${others.map(([k, v]) => `<option value="${k}">${esc(v.split(" · ")[0])}</option>`).join("")}</select>
-    <button class="btn sm" data-move>Propose handover</button></div></details>`;
+  const opts = W.moveOpts[c.incident];
+  if (!opts || Date.now() - opts.t > 60000) loadMoveOptions(c.incident);
+  if (!opts) return `<div class="fmove"><h4>Hand this case to another MRCC</h4><p class="muted">Finding the nearest MRCCs…</p></div>`;
+  const sel = W.moveSel[c.incident] || opts.list[0]?.region;
+  const row = (o) => `<label class="fmove-opt${o.region === sel ? " on" : ""}"><input type="radio" name="move-to" value="${o.region}"${o.region === sel ? " checked" : ""}>
+      <span><b>${esc(o.name)}</b>${o.nearby ? ` <em class="near">nearby</em>` : ""}
+      <small>${o.distance_nm != null ? (o.distance_nm === 0 ? "casualty is inside " : `${o.distance_nm} nm to `) + esc(o.zone) + ` (${esc(o.centre)})` : "no position yet"}${o.drift_share ? ` · ${Math.round(o.drift_share * 100)}% of the 6 h drift goes there` : ""}</small></span></label>`;
+  const near = opts.list.filter((o) => o.nearby), far = opts.list.filter((o) => !o.nearby);
+  return `<div class="fmove"><h4>Hand this case to another MRCC</h4>
+    ${near.length ? near.map(row).join("") : `<p class="muted">No other MRCC within 150 nm of the casualty.</p>`}
+    ${far.length ? `<details class="fmove-far"><summary>Other MRCCs (${far.length})</summary>${far.map(row).join("")}</details>` : ""}
+    <div class="fmove-row"><button class="btn sm" data-move>Propose handover</button></div></div>`;
+}
+async function loadMoveOptions(iid) {
+  if (W.moveLoading[iid]) return;
+  W.moveLoading[iid] = true;
+  try { W.moveOpts[iid] = { t: Date.now(), list: await api(`/api/incidents/${iid}/transfer_options`) }; }
+  catch { W.moveOpts[iid] = { t: Date.now(), list: [] }; }
+  W.moveLoading[iid] = false;
+  if (W.focus?.callId && W.cards[W.focus.callId]?.incident === iid) renderFocus();
 }
 
 /* --- timeline (bottom) -------------------------------------------------------------- */
@@ -406,6 +422,8 @@ async function onClick(e) {
   if (t.closest("[data-unfocus]")) return setFocus(null);
   const fo = t.closest("[data-focus]");
   if (fo) return setFocus({ callId: fo.dataset.focus });
+  const mv = t.closest('input[name="move-to"]');
+  if (mv) { const c = W.cards[W.focus.callId]; if (c) W.moveSel[c.incident] = mv.value; document.querySelectorAll(".fmove-opt").forEach((l) => l.classList.toggle("on", l.contains(mv))); return; }
   const tf = t.closest("[data-transfer-focus]");
   if (tf) { const c = await ensureCard(tf.dataset.transferFocus); if (c) setFocus({ callId: c.callId }); return; }
   if (t.closest("[data-endcall]")) {
@@ -421,7 +439,9 @@ async function onClick(e) {
   }
   if (t.closest("[data-move]")) {
     const c = W.cards[W.focus.callId];
-    try { await api(`/api/incidents/${c.incident}/transfer`, { method: "POST", body: { to_region: $("#move-to").value, reason: "handed over by the watch officer" } }); await refreshTransfers(); }
+    const to = document.querySelector('input[name="move-to"]:checked')?.value;
+    if (!to) { toast("Pick an MRCC to hand over to", "WARNING"); return; }
+    try { await api(`/api/incidents/${c.incident}/transfer`, { method: "POST", body: { to_region: to, reason: `handed over by the watch officer to ${REGION_NAME[to]?.split(" · ")[0] || to}` } }); await refreshTransfers(); renderFocus(); }
     catch (x) { toast(x.message, "WARNING"); }
     return;
   }

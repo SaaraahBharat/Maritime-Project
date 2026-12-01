@@ -266,14 +266,10 @@ TRANSFER_HORIZON_H = 6.0
 TRANSFER_MIN_SHARE = 0.5
 
 
-def drift_region_check(iid: str) -> dict | None:
-    """Project the drift TRANSFER_HORIZON_H hours ahead; if most of it lies in another
-    MRCC's region, propose handing the case over to that MRCC (once per target)."""
+def _drift_shares(inc: dict) -> tuple[dict[str, float], int]:
+    """Share of the TRANSFER_HORIZON_H drift forecast that lies in each region."""
     from mdi.response import engine
 
-    inc = get(iid)
-    if inc is None or inc["lat"] is None or inc["status"] == "closed":
-        return None
     try:
         from mdi.api import conditions
         cond = conditions(round(inc["lat"], 2), round(inc["lon"], 2))
@@ -285,14 +281,56 @@ def drift_region_check(iid: str) -> dict | None:
         z = next((z for z in zones.ZONES if zones._contains(z[3], lon, lat)), None)
         if z:
             counts[z[1]] = counts.get(z[1], 0) + 1
-    if not counts:
+    return {r: n / len(pts) for r, n in counts.items()}, len(pts)
+
+
+def drift_region_check(iid: str) -> dict | None:
+    """Project the drift TRANSFER_HORIZON_H hours ahead; if most of it lies in another
+    MRCC's region, propose handing the case over to that MRCC (once per target)."""
+    inc = get(iid)
+    if inc is None or inc["lat"] is None or inc["status"] == "closed":
         return None
-    region, n = max(counts.items(), key=lambda kv: kv[1])
-    share = n / len(pts)
+    shares, _ = _drift_shares(inc)
+    if not shares:
+        return None
+    region, share = max(shares.items(), key=lambda kv: kv[1])
     if region == inc["region"] or share < TRANSFER_MIN_SHARE:
         return None
     return propose_transfer(iid, region, f"drifting into {zones.REGIONS.get(region, region)}'s region: "
                                          f"{share:.0%} of the {TRANSFER_HORIZON_H:.0f} h drift forecast lies there", "system")
+
+
+NEARBY_NM = 150.0
+
+
+def transfer_options(iid: str) -> list[dict]:
+    """Every other MRCC region, nearest first: distance from the casualty to that region's
+    closest zone, and how much of the 6 h drift forecast ends up there."""
+    inc = get(iid)
+    if inc is None:
+        return []
+    lat, lon = inc["lat"], inc["lon"]
+    shares = _drift_shares(inc)[0] if lat is not None else {}
+    out = []
+    for region, name in zones.REGIONS.items():
+        if region == inc["region"]:
+            continue
+        best = None
+        if lat is not None:
+            for z in zones.ZONES:
+                if z[1] != region:
+                    continue
+                d = 0.0 if zones._contains(z[3], lon, lat) else zones._boundary_dist_nm(z[3], lon, lat)
+                if best is None or d < best[0]:
+                    best = (d, z[0], z[2])
+        share = round(shares.get(region, 0.0), 2)
+        out.append({"region": region, "name": name,
+                    "distance_nm": round(best[0]) if best else None,
+                    "zone": best[1] if best else None, "centre": best[2] if best else None,
+                    "drift_share": share,
+                    "nearby": bool(best and best[0] <= NEARBY_NM) or share > 0})
+    out.sort(key=lambda o: (not o["nearby"], -o["drift_share"], o["distance_nm"] if o["distance_nm"] is not None else 1e9))
+    return out
 
 
 def propose_transfer(iid: str, to_region: str, reason: str, by_user: str) -> dict | None:

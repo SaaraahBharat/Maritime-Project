@@ -206,7 +206,7 @@ class StreamingRecognizer:
     def push(self, frame: np.ndarray) -> list[tuple[str, float]]:
         """Add a frame; returns work to do: ('partial', seconds) or ('final', seconds)."""
         rms = float(np.sqrt(np.mean(frame ** 2)) + 1e-9)
-        speech = rms > max(3 * self.noise_floor, 0.01)
+        speech = rms > max(3 * self.noise_floor, 0.004)  # laptop mics after noise suppression are quiet
         if not speech:
             self.noise_floor = 0.95 * self.noise_floor + 0.05 * rms
         dur = len(frame) / SR

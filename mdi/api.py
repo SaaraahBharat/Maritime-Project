@@ -181,15 +181,43 @@ def transcribe_call(call_id: str, indic: bool = True) -> dict:
 
 
 @app.post("/api/transcribe")
-async def transcribe_upload(file: UploadFile = File(...), language: Language = Form(Language.EN),
+async def transcribe_upload(file: UploadFile = File(...), language: str = Form("auto"),
                             indic: bool = Form(True)) -> dict:
-    from mdi.speech import transcribe
+    """Any recording (WAV, MP3, M4A, AAC, OGG/Opus, AMR, 3GP, WebM, MP4 video...). The spoken
+    language is detected, transcribed in that language, and translated to English."""
+    from mdi.speech import load_audio, transcribe, translate_to_english
 
     with tempfile.NamedTemporaryFile(suffix=Path(file.filename or "a.wav").suffix, delete=False) as tmp:
         tmp.write(await file.read())
     t0 = time.perf_counter()
+    english = None
     try:
-        r = transcribe(tmp.name, language, indic=indic)
+        audio = load_audio(tmp.name)
+        if not len(audio):
+            raise ValueError("no audio track found")
+        det = language
+        if language in ("", "auto"):  # detect on the first 30 s, without the English domain prompt
+            det = transcribe(audio[:30 * 16000], None, prompt=None, fast=True)["language"]
+        known = {x.value for x in Language}
+        code = Language(det) if det in known else None
+        if code == Language.EN:
+            r = transcribe(audio, Language.EN)
+        elif code is not None:
+            r = transcribe(audio, code, indic=indic)
+        else:  # any other language Whisper knows
+            r = transcribe(audio, det, prompt=None, guard=True)
+        r["language"] = det
+        if det != "en":
+            # Whisper translates speech in any of its ~99 languages straight to English; NLLB on the
+            # text is the fallback when that comes back empty or still in the caller's language
+            english = transcribe(audio, det, prompt=None, guard=True, task="translate")["text"].strip()
+            if (not english or english == r["text"].strip()) and code is not None:
+                try:
+                    english = translate_to_english(r["text"], code)
+                except Exception:
+                    pass
+            if english.strip() == r["text"].strip():
+                english = None
     except RuntimeError as e:  # e.g. mkl_malloc: the laptop ran out of RAM for the speech model
         raise HTTPException(503, f"speech model could not run ({e}); close other apps and retry") from e
     except Exception as e:
@@ -197,6 +225,7 @@ async def transcribe_upload(file: UploadFile = File(...), language: Language = F
     finally:
         Path(tmp.name).unlink(missing_ok=True)
     return {"transcript": "CALLER: " + r["text"], "asr_confidence": r["confidence"],
+            "english": "CALLER: " + english if english else None,
             "detected_language": r["language"], "seconds": round(time.perf_counter() - t0, 1), "indic": indic}
 
 

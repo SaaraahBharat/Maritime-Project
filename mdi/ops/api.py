@@ -302,6 +302,12 @@ def transfers(user: dict = Depends(auth.current_user)) -> list[dict]:
     return incidents.transfers_for(user)
 
 
+@router.get("/api/incidents/{iid}/transfer_options")
+def transfer_options(iid: str, user: dict = Depends(auth.current_user)) -> list[dict]:
+    _get_visible(iid, user)
+    return incidents.transfer_options(iid)
+
+
 @router.post("/api/incidents/{iid}/transfer")
 def transfer(iid: str, body: TransferIn, user: dict = Depends(EDITOR)) -> dict:
     inc = _get_visible(iid, user)

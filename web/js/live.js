@@ -43,12 +43,13 @@ function appendLine(ev) {
 function stopLive() {
   if (L.ws) { try { L.ws.send("end"); } catch { /* closed */ } L.ws.close(); L.ws = null; }
   if (L.mic) { L.mic.proc.disconnect(); L.mic.ctx.close(); L.mic.stream.getTracks().forEach((t) => t.stop()); L.mic = null; }
+  $("#mic-meter").hidden = true;
   clearInterval(L.clock);
   $("#live-start").disabled = false; $("#live-stop").disabled = true;
 }
 
 async function startMic(ws) {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   const ctx = new AudioContext();
   const srcNode = ctx.createMediaStreamSource(stream);
   const proc = ctx.createScriptProcessor(4096, 1, 1);
@@ -56,6 +57,8 @@ async function startMic(ws) {
   let pending = [];
   proc.onaudioprocess = (e) => {
     const x = e.inputBuffer.getChannelData(0), n = Math.floor(x.length / ratio), y = new Float32Array(n);
+    let ss = 0; for (let i = 0; i < x.length; i++) ss += x[i] * x[i];
+    const meter = $("#mic-meter i"); if (meter) meter.style.width = Math.min(100, Math.sqrt(ss / x.length) * 800) + "%";
     for (let i = 0; i < n; i++) y[i] = x[Math.floor(i * ratio)];
     pending.push(y);
     const total = pending.reduce((s, a) => s + a.length, 0);
@@ -67,6 +70,7 @@ async function startMic(ws) {
   };
   srcNode.connect(proc); proc.connect(ctx.destination);
   L.mic = { stream, ctx, proc };
+  $("#mic-meter").hidden = false;
 }
 
 async function startLive() {
@@ -115,7 +119,12 @@ VIEWS.live = {
     const calls = await api("/api/calls?audio_only=true&limit=80");
     $("#live-call").innerHTML = calls.map((c) => `<option value="${c.id}">${c.language.toUpperCase()} · ${esc(c.vessel)} · ${c.call_type}${c.has_audio ? " · audio" : ""}</option>`).join("");
     const seg = (id, key) => ($(id).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $$(id + " button").forEach((x) => x.classList.toggle("on", x === b)); L[key] = b.dataset.v;
-      $("#live-call").hidden = L.src === "mic"; $("#live-lang").hidden = L.src !== "mic"; });
+      const mic = L.src === "mic";
+      $("#live-call").hidden = mic; $("#live-lang").hidden = !mic;
+      ["#live-mode", "#live-speed"].forEach((s) => ($(s).closest(".seg, label").hidden = mic)); $(".faults").hidden = mic;
+      $("#live-hint").textContent = mic
+        ? "Microphone: pick the language you will speak, press Start and allow the microphone. Speak a distress call (vessel name, position, what happened, persons on board), then pause for a second: each sentence appears after the pause. Press Stop to end the call."
+        : "Recorded call: press Start to play a stored distress call as if it were arriving live on the radio. The system transcribes it and fills the fields while it plays. To speak yourself, choose Microphone."; });
     seg("#live-source", "src"); seg("#live-mode", "mode");
     const bind = (id, out, f) => ($(id).oninput = () => ($(out).textContent = f($(id).value)));
     bind("#f-loss", "#f-loss-v", (v) => Math.round(v * 100) + "%"); bind("#f-jit", "#f-jit-v", (v) => v + " ms"); bind("#f-del", "#f-del-v", (v) => v + " ms");

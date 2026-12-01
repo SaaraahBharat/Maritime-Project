@@ -119,7 +119,9 @@
         </details>
         <button id="live-start" class="btn primary">Start</button>
         <button id="live-stop" class="btn ghost" disabled>Stop</button>
+        <span id="mic-meter" class="mic-meter" hidden title="Microphone level"><i></i></span>
       </div>
+      <p id="live-hint" class="live-hint">Recorded call: press Start to play a stored distress call as if it were arriving live on the radio. The system transcribes it and fills the fields while it plays. To speak yourself, choose Microphone, pick the language you will speak, press Start and allow the microphone.</p>
       <div class="live-grid">
         <div class="card transcript-card"><div class="card-head"><h3>Live transcript</h3><span id="live-clock" class="mono muted">0.0 s</span></div><div id="live-transcript" class="transcript live"></div></div>
         <div class="live-side">
@@ -134,7 +136,7 @@
       <div class="list-pane">
         <div class="pane-head"><h2>Call library</h2>
           <select id="lang-filter"><option value="">All languages</option><option value="en">English</option><option value="hi">Hindi</option><option value="ta">Tamil</option><option value="ml">Malayalam</option></select></div>
-        <label class="upload"><input type="file" id="upload" accept="audio/*,.wav,.mp3,.m4a,.mp4,.aac,.ogg,.opus,.flac"><span>Upload a recording</span></label>
+        <label class="upload"><input type="file" id="upload" accept="audio/*,video/*,.wav,.mp3,.m4a,.mp4,.aac,.ogg,.opus,.flac,.amr,.3gp,.wma,.webm,.mkv,.mov"><span>Upload a recording · any language</span></label>
         <div id="call-list" class="list"></div>
       </div>
       <div class="detail-pane" id="call-detail"><div class="empty">Choose a recorded call, or upload one</div></div>

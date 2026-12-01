@@ -550,8 +550,15 @@ body.read-only .crumbs::after { content: "Read-only"; font-size: 11.5px; color: 
 .ftransfer b { font-weight: 600; color: var(--high); }
 .ftransfer p { margin: 4px 0 0; }
 .ftransfer .fbtns { margin-top: 10px; }
-.fmove { font-size: 12.5px; color: var(--muted); margin: 6px 0; }
-.fmove summary { cursor: pointer; }
+.fmove { font-size: 12.5px; color: var(--muted); margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface-2); }
+.fmove h4 { margin: 0 0 6px; font-size: 12.5px; color: var(--ink); }
+.fmove summary { cursor: pointer; margin-top: 4px; }
+.fmove-opt { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.fmove-opt.on { background: var(--surface); outline: 1px solid var(--accent); }
+.fmove-opt input { margin-top: 3px; }
+.fmove-opt b { color: var(--ink); font-weight: 600; }
+.fmove-opt small { display: block; color: var(--muted); }
+.fmove-opt .near { font-style: normal; font-size: 11px; color: var(--accent); }
 .fmove-row { display: flex; gap: 8px; margin-top: 8px; }
 .fmove-row select { font: inherit; padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface-2); color: var(--ink); }
 .wtimeline { grid-row: 2; grid-column: 1; display: flex; align-items: center; gap: 6px; padding: 0 14px; overflow-x: auto; border-top: 1px solid var(--line); background: var(--surface); scrollbar-width: thin; }
@@ -569,3 +576,7 @@ body.read-only .crumbs::after { content: "Read-only"; font-size: 11.5px; color: 
 .fsaid summary { cursor: pointer; }
 .fsaid .ftx { margin-bottom: 0; }
 .wfocus .fbtns:first-of-type { margin-top: 6px; }
+
+.live-hint { font-size: 12.5px; color: var(--muted); margin: -6px 4px 12px; }
+.mic-meter { width: 90px; height: 8px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line-2); overflow: hidden; align-self: center; }
+.mic-meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .1s; }
